@@ -79,7 +79,8 @@ export const tracksMixin = {
     const cur = this._trackOfSelected();
     if (!cur || cur.tid !== null) return;
     try {
-      const r = await api("/api/tracks/new", { method: "POST", body: "{}" });
+      // номер — у межах серії цього фото (tracks.py v2), тому передаємо stem
+      const r = await api("/api/tracks/new", { method: "POST", body: JSON.stringify({ stem: this.state.stem }) });
       this._polyPushUndoSnapshot();
       cur.shape.flags = { ...(cur.shape.flags || {}), track_id: r.track_id, keyframe: true };
       this._polyMarkDirty();
@@ -222,7 +223,9 @@ export const tracksMixin = {
     const cur = this._trackOfSelected();
     if (!cur || cur.tid === null) return;
     let list = [];
-    try { list = (await api("/api/tracks")).tracks || []; } catch (_) { /* лише підказка */ }
+    const sm = /^(.*?)(\d+)$/.exec(this.state.stem);
+    const series = sm ? sm[1] : this.state.stem;
+    try { list = ((await api("/api/tracks")).tracks || []).filter((t) => t.series === series); } catch (_) { /* лише підказка */ }
     const mine = list.find((t) => t.id === Number(cur.tid));
     const others = list.filter((t) => t.id !== Number(cur.tid) && (!mine || t.series === mine.series));
     const hint = others.length
@@ -232,7 +235,7 @@ export const tracksMixin = {
     if (ans === null) return;
     const src = parseInt(String(ans).replace("#", "").trim(), 10);
     if (!Number.isInteger(src)) { showToast("Потрібен номер треку", "err", 2500); return; }
-    const r = await this._trackServerOp(`/api/tracks/${cur.tid}/merge`, "POST", { from: src }, "Треки злито");
+    const r = await this._trackServerOp(`/api/tracks/${cur.tid}/merge`, "POST", { from: src, stem: this.state.stem }, "Треки злито");
     if (r) showToast(`🔗 Трек #${src} злито в #${cur.tid}`, "ok", 3500);
   },
 
@@ -240,7 +243,7 @@ export const tracksMixin = {
     const cur = this._trackOfSelected();
     if (!cur || cur.tid === null) return;
     if (!confirm(`Видалити трек #${cur.tid} з УСІХ кадрів серії?`)) return;
-    const r = await this._trackServerOp(`/api/tracks/${cur.tid}`, "DELETE", null, "Трек видалено");
+    const r = await this._trackServerOp(`/api/tracks/${cur.tid}?stem=${encodeURIComponent(this.state.stem)}`, "DELETE", null, "Трек видалено");
     if (r) showToast(`🗑 Трек #${cur.tid} видалено з усіх кадрів`, "ok", 3500);
   },
 

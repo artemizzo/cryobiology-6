@@ -289,23 +289,22 @@ def _merge_workspace_meta(src_root: Path, cfg: Config) -> dict:
             # лишаємо свій і попереджаємо (злиття номерів між датасетами не підтримується).
             import tracks as T
             try:
-                src_data = json.loads(src_tr.read_text(encoding="utf-8-sig"))
-                src_tracks = src_data.get("tracks") or {}
+                src_data = T.normalize(json.loads(src_tr.read_text(encoding="utf-8-sig")))
             except Exception:
-                src_data, src_tracks = {}, {}
+                src_data = T.normalize({})
             with T._LOCK:
                 local = T.load_tracks(cfg)
                 added = 0
-                for tid, tr in src_tracks.items():
-                    if tid not in local["tracks"]:
-                        local["tracks"][tid] = tr
+                # ключі v2 — «серія#номер»: треки інших серій ніколи не конфліктують
+                for key, tr in src_data["tracks"].items():
+                    if key not in local["tracks"]:
+                        local["tracks"][key] = tr
                         added += 1
-                    elif local["tracks"][tid] != tr:
+                    elif local["tracks"][key] != tr:
                         out["tracks_kept_local"] = True
                 if added:
-                    local["next_id"] = max(int(local.get("next_id") or 1),
-                                           int(src_data.get("next_id") or 1),
-                                           max(int(t) for t in local["tracks"]) + 1)
+                    for series, n in src_data["next_id"].items():
+                        local["next_id"][series] = max(int(local["next_id"].get(series, 1)), int(n))
                     T.save_tracks(cfg, local)
                     out["tracks_copied"] = True
     src_gc = next(src_root.rglob("group_classes.json"), None)

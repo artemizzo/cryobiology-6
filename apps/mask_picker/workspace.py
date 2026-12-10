@@ -56,6 +56,11 @@ def switch_workspace(cfg: Config, state: StateStore, catalog: CatalogService,
         d.mkdir(parents=True, exist_ok=True)
     cfg.models = _discover_models(cfg.output_root, cfg.images_dir)
     state.reload(cfg.selected_dir.parent / "selections.json")
+    try:                                   # tracks.json v1 → номери по серіях (як при старті)
+        import tracks as _T
+        _T.migrate_renumber(cfg)
+    except Exception as e:
+        print(f"[tracks] міграція номерів не вдалася: {e}")
     catalog.invalidate()
     return {
         "workspace_dir": str(cfg.workspace_dir),

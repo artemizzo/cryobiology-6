@@ -7,9 +7,9 @@ tracks.py — треки об'єктів між кадрами серії (як 
 (`seq_1_0001`, `seq_1_0002`, … → серія `seq_1_`, кадри 1, 2, …); порядок
 кадрів — за цим числом. Фото без числа в кінці — серія з одного кадру.
 
-SoT треків — `<workspace>/tracks.json`:
-    {"version": 1, "next_id": 4, "tracks": {
-        "3": {"label": "nucleus", "series": "seq_1_",
+SoT треків — `<workspace>/tracks.json` (версія 2, 2026-12-11):
+    {"version": 2, "next_id": {"seq_1_": 4}, "tracks": {
+        "seq_1_#3": {"label": "nucleus", "series": "seq_1_",
               "keyframes": {"seq_1_0002": {"points": [[x,y],...], "outside": false},
                             "seq_1_0009": {"points": [], "outside": true}}}}}
 
@@ -34,6 +34,12 @@ export працюють без змін. Оновлення — НА МІСЦІ 
 формами → зміна форми/класу = новий ключовий кадр; новий track_id = новий трек;
 зник полігон треку = outside з цього кадру. Далі перематеріалізуються ІНШІ кадри
 серії (поточний щойно збережений редактором — його не чіпаємо).
+
+НОМЕРИ — ОКРЕМІ ДЛЯ КОЖНОЇ СЕРІЇ (v2, запит мейнтейнера 2026-12-11: у новому наборі фото
+перший трек мав номер 6). Ключ треку — «серія#номер» (`track_key`); у полігонах кадру
+`flags.track_id` = номер у серії. Лічильник `next_id` — словник по серіях. Файл v1 (ключі —
+глобальні числа) читається як v2 без зміни номерів (`normalize`); локальний датасет при старті
+сервера один раз перенумеровується з 1 у кожній серії (`migrate_renumber`).
 """
 from __future__ import annotations
 
@@ -52,7 +58,7 @@ from polygons import _polygons_path, _write_polygons_json, _labelme_envelope
 from groups import _read_groups, _write_groups, _groups_path
 
 TRACKS_FILE = "tracks.json"
-TRACKS_VERSION = 1
+TRACKS_VERSION = 2
 _LOCK = threading.RLock()            # tracks.json + перезапис кадрів — послідовно
 _SERIES_RE = re.compile(r"^(.*?)(\d+)$")
 EPS = 1e-3                           # допуск «форма не змінилась» (image-px)
@@ -92,6 +98,37 @@ def tracks_path(cfg: Config) -> Path:
     return cfg.selected_dir.parent / TRACKS_FILE
 
 
+def track_key(series: str, num) -> str:
+    """Ключ треку в tracks.json: номер унікальний лише в межах серії."""
+    return f"{series}#{int(num)}"
+
+
+def key_num(key) -> int:
+    return int(str(key).rpartition("#")[2])
+
+
+def normalize(data) -> dict:
+    """tracks.json будь-якої версії → v2 (у пам'яті, без зміни номерів)."""
+    if not isinstance(data, dict):
+        data = {}
+    tracks = data.get("tracks") if isinstance(data.get("tracks"), dict) else {}
+    out = {}
+    for k, tr in tracks.items():
+        if not isinstance(tr, dict):
+            continue
+        k = str(k)
+        if "#" in k:
+            out[k] = tr
+        elif k.isdigit():
+            out[track_key(tr.get("series") or "", k)] = tr
+    nid = data.get("next_id") if isinstance(data.get("next_id"), dict) else {}
+    nid = {str(s): int(n) for s, n in nid.items() if str(n).isdigit() or isinstance(n, int)}
+    for k, tr in out.items():
+        s = tr.get("series") or ""
+        nid[s] = max(nid.get(s, 1), key_num(k) + 1)
+    return {"version": TRACKS_VERSION, "next_id": nid, "tracks": out}
+
+
 def load_tracks(cfg: Config) -> dict:
     p = tracks_path(cfg)
     data = None
@@ -100,27 +137,76 @@ def load_tracks(cfg: Config) -> dict:
             data = json.loads(p.read_text(encoding="utf-8-sig"))
         except Exception:
             data = None
-    if not isinstance(data, dict):
-        data = {}
-    data.setdefault("version", TRACKS_VERSION)
-    data.setdefault("tracks", {})
-    ids = [int(t) for t in data["tracks"] if str(t).isdigit()]
-    data["next_id"] = max(int(data.get("next_id") or 1), (max(ids) + 1) if ids else 1)
-    return data
+    return normalize(data)
+
+
+def next_num(data: dict, series: str) -> int:
+    used = [key_num(k) for k, tr in data["tracks"].items() if tr.get("series") == series]
+    return max(int(data["next_id"].get(series, 1)), (max(used) + 1) if used else 1)
 
 
 def save_tracks(cfg: Config, data: dict) -> None:
     _atomic_write_json(tracks_path(cfg), data)
 
 
-def new_track_id(cfg: Config) -> int:
-    """Зарезервувати номер нового треку (сам трек з'явиться при збереженні кадру)."""
+def new_track_id(cfg: Config, series: str) -> int:
+    """Зарезервувати номер нового треку В СЕРІЇ (сам трек з'явиться при збереженні кадру)."""
     with _LOCK:
         data = load_tracks(cfg)
-        tid = data["next_id"]
-        data["next_id"] = tid + 1
+        tid = next_num(data, series)
+        data["next_id"][series] = tid + 1
         save_tracks(cfg, data)
         return tid
+
+
+def migrate_renumber(cfg: Config) -> dict:
+    """Разово (tracks.json v1 → v2): перенумерувати треки з 1 у кожній серії, зберігаючи
+    порядок, і переписати `flags.track_id` у полігонах кадрів серії. Повертає {серія: {старий: новий}}."""
+    p = tracks_path(cfg)
+    if not p.exists():
+        return {}
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return {}
+    if isinstance(raw, dict) and int(raw.get("version") or 1) >= 2:
+        return {}
+    with _LOCK:
+        data = normalize(raw)
+        by_series: dict[str, list] = {}
+        for k, tr in data["tracks"].items():
+            by_series.setdefault(tr.get("series") or "", []).append(key_num(k))
+        maps: dict[str, dict] = {}
+        new_tracks = {}
+        for series, nums in by_series.items():
+            m = {old: i + 1 for i, old in enumerate(sorted(nums))}
+            for old, new in m.items():
+                new_tracks[track_key(series, new)] = data["tracks"][track_key(series, old)]
+            data["next_id"][series] = len(nums) + 1
+            if any(o != n for o, n in m.items()):
+                maps[series] = m
+        for series, m in maps.items():
+            for stem in series_frames(cfg, series):
+                pp = _polygons_path(cfg.polygons_dir, stem)
+                if not pp.exists():
+                    continue
+                try:
+                    env = json.loads(pp.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                changed = False
+                for sh in env.get("shapes") or []:
+                    fl = sh.get("flags") or {}
+                    t = fl.get("track_id")
+                    if t is not None and str(t).isdigit() and int(t) in m:
+                        fl["track_id"] = m[int(t)]
+                        sh["flags"] = fl
+                        changed = True
+                if changed:
+                    _write_polygons_json(cfg.polygons_dir, stem, env)
+        data["tracks"] = new_tracks
+        save_tracks(cfg, data)
+        return maps
 
 
 # ---------------------------------------------------------------------------
@@ -276,8 +362,9 @@ def materialize(cfg: Config, state: StateStore, tid: str, track: Optional[dict],
         want = shape_at(track, frames, stem) if track else None
         env = _read_frame(cfg, stem)
         shapes = env["shapes"]
+        num = key_num(tid)                  # tid тут — ключ «серія#номер»; у полігонах — номер
         idxs = [i for i, sh in enumerate(shapes)
-                if str((sh.get("flags") or {}).get("track_id")) == str(tid)]
+                if str((sh.get("flags") or {}).get("track_id")) == str(num)]
         idx = idxs[0] if idxs else None
         is_kf = bool(track) and stem in (track.get("keyframes") or {})
         # Дублікати того самого треку на кадрі (не мають бути, але якщо з'явились —
@@ -291,7 +378,7 @@ def materialize(cfg: Config, state: StateStore, tid: str, track: Optional[dict],
                 continue
         else:
             flags = {**((shapes[idx].get("flags") or {}) if idx is not None else {}),
-                     "track_id": int(tid), "keyframe": is_kf}
+                     "track_id": num, "keyframe": is_kf}
             new_sh = {"label": track.get("label") or "nucleus", "points": want,
                       "shape_type": "polygon",
                       "group_id": shapes[idx].get("group_id") if idx is not None else None,
@@ -324,9 +411,9 @@ def sync_frame(cfg: Config, state: StateStore, stem: str, shapes: list) -> dict:
         present = {}
         for sh in shapes or []:
             tid = (sh.get("flags") or {}).get("track_id")
-            if tid is None or str(tid) in present:
+            if tid is None or not str(tid).isdigit() or track_key(series, tid) in present:
                 continue
-            present[str(tid)] = sh
+            present[track_key(series, tid)] = sh
         touched = set()
         for tid, sh in present.items():
             pts = [[float(p[0]), float(p[1])] for p in sh.get("points") or []]
@@ -336,7 +423,7 @@ def sync_frame(cfg: Config, state: StateStore, stem: str, shapes: list) -> dict:
             if tr is None:                                   # новий трек
                 tracks[tid] = {"label": sh.get("label") or "nucleus", "series": series,
                                "keyframes": {stem: {"points": pts, "outside": False}}}
-                data["next_id"] = max(data["next_id"], int(tid) + 1)
+                data["next_id"][series] = max(next_num(data, series), key_num(tid) + 1)
                 touched.add(tid)
                 continue
             if tr.get("series") != series:
@@ -365,7 +452,7 @@ def sync_frame(cfg: Config, state: StateStore, stem: str, shapes: list) -> dict:
         rewritten = set()
         for tid in touched:
             rewritten.update(materialize(cfg, state, tid, tracks[tid], skip_stem=stem, frames=frames))
-        return {"tracks": sorted(touched, key=int), "frames": sorted(rewritten)}
+        return {"tracks": sorted(key_num(k) for k in touched), "frames": sorted(rewritten)}
 
 
 # ---------------------------------------------------------------------------
@@ -429,10 +516,13 @@ def undo_op(cfg: Config, state: StateStore, uid: str) -> dict:
 # ---------------------------------------------------------------------------
 
 def split_track(cfg: Config, state: StateStore, tid: str, stem: str) -> dict:
-    """Від кадру stem (включно) — новий трек; старий закінчується перед stem."""
+    """Від кадру stem (включно) — новий трек; старий закінчується перед stem.
+    tid — номер треку в серії кадру stem."""
     with _LOCK:
         data = load_tracks(cfg)
-        tr = data["tracks"].get(str(tid))
+        series = series_of(stem)[0]
+        key = track_key(series, tid)
+        tr = data["tracks"].get(key)
         if tr is None:
             raise KeyError(f"трек {tid} не знайдено")
         frames = series_frames(cfg, tr["series"])
@@ -444,24 +534,28 @@ def split_track(cfg: Config, state: StateStore, tid: str, stem: str) -> dict:
         uid = _snapshot(cfg, state, frames)
         order = {s: i for i, s in enumerate(frames)}
         f = order[stem]
-        new_id = str(data["next_id"])
-        data["next_id"] += 1
+        new_num = next_num(data, series)
+        data["next_id"][series] = new_num + 1
+        new_id = track_key(series, new_num)
         tail = {s: kf for s, kf in tr["keyframes"].items() if order.get(s, -1) >= f}
         tail.setdefault(stem, {"points": cur, "outside": False})
         tr["keyframes"] = {s: kf for s, kf in tr["keyframes"].items() if order.get(s, -1) < f}
         tr["keyframes"][stem] = {"points": [], "outside": True}
         data["tracks"][new_id] = {"label": tr["label"], "series": tr["series"], "keyframes": tail}
         save_tracks(cfg, data)
-        rewritten = set(materialize(cfg, state, str(tid), tr, frames=frames))
+        rewritten = set(materialize(cfg, state, key, tr, frames=frames))
         rewritten.update(materialize(cfg, state, new_id, data["tracks"][new_id], frames=frames))
-        return {"new_track_id": int(new_id), "frames": sorted(rewritten), "undo_id": uid}
+        return {"new_track_id": new_num, "frames": sorted(rewritten), "undo_id": uid}
 
 
-def merge_tracks(cfg: Config, state: StateStore, into: str, src: str) -> dict:
-    """Трек src вливається в into: ключові кадри src додаються, де into їх нема."""
+def merge_tracks(cfg: Config, state: StateStore, into: str, src: str, stem: str) -> dict:
+    """Трек src вливається в into: ключові кадри src додаються, де into їх нема.
+    into / src — номери треків у серії кадру stem."""
     with _LOCK:
         data = load_tracks(cfg)
-        a, b = data["tracks"].get(str(into)), data["tracks"].get(str(src))
+        series = series_of(stem)[0]
+        k_into, k_src = track_key(series, into), track_key(series, src)
+        a, b = data["tracks"].get(k_into), data["tracks"].get(k_src)
         if a is None or b is None:
             raise KeyError("трек не знайдено")
         if str(into) == str(src):
@@ -480,24 +574,26 @@ def merge_tracks(cfg: Config, state: StateStore, into: str, src: str) -> dict:
         for s, kf in list(a["keyframes"].items()):
             if kf.get("outside") and s in order and shape_at(b, frames, s) is not None:
                 a["keyframes"][s] = {"points": shape_at(b, frames, s), "outside": False}
-        del data["tracks"][str(src)]
+        del data["tracks"][k_src]
         save_tracks(cfg, data)
-        rewritten = set(materialize(cfg, state, str(src), None, frames=frames))
-        rewritten.update(materialize(cfg, state, str(into), a, frames=frames))
+        rewritten = set(materialize(cfg, state, k_src, None, frames=frames))
+        rewritten.update(materialize(cfg, state, k_into, a, frames=frames))
         return {"frames": sorted(rewritten), "undo_id": uid}
 
 
-def delete_track(cfg: Config, state: StateStore, tid: str) -> dict:
+def delete_track(cfg: Config, state: StateStore, tid: str, stem: str) -> dict:
+    """tid — номер треку в серії кадру stem."""
     with _LOCK:
         data = load_tracks(cfg)
-        tr = data["tracks"].get(str(tid))
+        key = track_key(series_of(stem)[0], tid)
+        tr = data["tracks"].get(key)
         if tr is None:
             raise KeyError(f"трек {tid} не знайдено")
         frames = series_frames(cfg, tr["series"])
         uid = _snapshot(cfg, state, frames)
-        del data["tracks"][str(tid)]
+        del data["tracks"][key]
         save_tracks(cfg, data)
-        return {"frames": sorted(materialize(cfg, state, str(tid), None, frames=frames)), "undo_id": uid}
+        return {"frames": sorted(materialize(cfg, state, key, None, frames=frames)), "undo_id": uid}
 
 
 # ---------------------------------------------------------------------------
@@ -579,12 +675,12 @@ def timeline(cfg: Config, state: StateStore, stem: str, with_shapes: bool = Fals
     rows = []
     with _LOCK:
         data = load_tracks(cfg)
-    for tid, tr in sorted(data["tracks"].items(), key=lambda kv: int(kv[0])):
+    for tid, tr in sorted(data["tracks"].items(), key=lambda kv: key_num(kv[0])):
         if tr.get("series") != series:
             continue
         cells = [_cell(tr, order, s) for s in frames]
         if any(cells):
-            rows.append({"id": int(tid), "label": tr.get("label"), "cells": cells})
+            rows.append({"id": key_num(tid), "label": tr.get("label"), "cells": cells})
     return {"series": series, "frames": out_frames, "tracks": rows}
 
 

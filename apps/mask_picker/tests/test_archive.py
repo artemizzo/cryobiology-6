@@ -60,7 +60,7 @@ def annotate(client, stem, tid=None):
 
 def test_archive_series_and_restore(ws):
     client, cfg, st = ws
-    tid = client.post("/api/tracks/new").get_json()["track_id"]
+    tid = client.post("/api/tracks/new", json={"stem": A[0]}).get_json()["track_id"]
     annotate(client, A[0], tid)
     annotate(client, B[0])
     LS.assign(cfg, A, ["mito"])
@@ -84,7 +84,7 @@ def test_archive_series_and_restore(ws):
     assert not (cfg.polygons_dir / "a_001.json").exists() and (cfg.polygons_dir / "b_001.json").exists()
     assert st.get(A[0]) is None and st.get(B[0]) is not None
     assert not any(s in LS.load(cfg)["stems"] for s in A) and LS.load(cfg)["stems"]["b_001"] == ["junk"]
-    assert str(tid) not in T.load_tracks(cfg)["tracks"]
+    assert f"a_#{tid}" not in T.load_tracks(cfg)["tracks"]
     assert not any(p.stem in A for p in (cfg.output_root / "manual").rglob("*") if p.is_file())
     info = client.get("/api/archive").get_json()
     assert [s["series"] for s in info["sets"]] == ["b_"]
@@ -100,7 +100,7 @@ def test_archive_series_and_restore(ws):
     assert all((cfg.images_dir / f"{s}.jpg").exists() for s in A)
     shapes = json.loads((cfg.polygons_dir / "a_001.json").read_text())["shapes"]
     assert shapes[0]["flags"]["track_id"] == tid
-    assert str(tid) in T.load_tracks(cfg)["tracks"]          # трек повернувся
+    assert f"a_#{tid}" in T.load_tracks(cfg)["tracks"]          # трек повернувся
     assert (st.get(A[0]) or {}).get("status") == "selected"
 
     # видалити архів

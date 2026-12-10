@@ -154,6 +154,15 @@ def create_app(cfg: Config, state: StateStore) -> Flask:
     # (git pull + rebuild) лишались старі JS/CSS з кешу — ES-модулі без версій у шляху.
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     catalog = CatalogService(cfg, state)
+    # tracks.json v1 (номери на весь датасет) → v2: номери з 1 у кожній серії (разово).
+    if cfg.workspace_dir is not None and cfg.polygons_dir is not None:
+        try:
+            import tracks as _T
+            maps = _T.migrate_renumber(cfg)
+            if maps:
+                print(f"[tracks] номери треків перенумеровано по серіях: {maps}")
+        except Exception as e:   # міграція не має ламати старт редактора
+            print(f"[tracks] міграція номерів не вдалася: {e}")
     routes.register_all(app, cfg, state, catalog)
     return app
 

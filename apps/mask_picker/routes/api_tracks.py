@@ -31,16 +31,18 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
 
     @bp.route("/api/tracks/new", methods=["POST"])
     def api_tracks_new():
-        return jsonify({"ok": True, "track_id": T.new_track_id(cfg)})
+        # номер — у межах серії кадру (stem), не на весь датасет (tracks.py v2)
+        stem = str((request.get_json(silent=True) or {}).get("stem") or request.args.get("stem") or "")
+        return jsonify({"ok": True, "track_id": T.new_track_id(cfg, T.series_of(stem)[0])})
 
     @bp.route("/api/tracks", methods=["GET"])
     def api_tracks_list():
         data = T.load_tracks(cfg)
         out = []
-        for tid, tr in sorted(data["tracks"].items(), key=lambda kv: int(kv[0])):
+        for tid, tr in sorted(data["tracks"].items(), key=lambda kv: (kv[1].get("series") or "", T.key_num(kv[0]))):
             frames = T.series_frames(cfg, tr.get("series"))
             visible = [s for s in frames if T.shape_at(tr, frames, s) is not None]
-            out.append({"id": int(tid), "label": tr.get("label"), "series": tr.get("series"),
+            out.append({"id": T.key_num(tid), "key": tid, "label": tr.get("label"), "series": tr.get("series"),
                         "keyframes": sorted(tr.get("keyframes") or {}, key=lambda s: T.series_of(s)[1]),
                         "first": visible[0] if visible else None,
                         "last": visible[-1] if visible else None, "frames": len(visible)})
@@ -66,8 +68,9 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
 
     @bp.route("/api/tracks/<tid>/merge", methods=["POST"])
     def api_tracks_merge(tid: str):
-        src = str((request.get_json(silent=True) or {}).get("from") or "")
-        return _run(T.merge_tracks, cfg, state, tid, src)
+        body = request.get_json(silent=True) or {}
+        src = str(body.get("from") or "")
+        return _run(T.merge_tracks, cfg, state, tid, src, str(body.get("stem") or ""))
 
     @bp.route("/api/tracks/undo", methods=["POST"])
     def api_tracks_undo():
@@ -76,6 +79,6 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
 
     @bp.route("/api/tracks/<tid>", methods=["DELETE"])
     def api_tracks_delete(tid: str):
-        return _run(T.delete_track, cfg, state, tid)
+        return _run(T.delete_track, cfg, state, tid, str(request.args.get("stem") or ""))
 
     return bp

@@ -90,11 +90,11 @@ def test_interpolation_between_contours():
 
 def test_track_lifecycle(ws):
     client, cfg, st = ws
-    tid = client.post("/api/tracks/new").get_json()["track_id"]
+    tid = client.post("/api/tracks/new", json={"stem": FR[0]}).get_json()["track_id"]
     assert tid == 1
     # 1) новий трек на кадрі 1 → копії на кадрах 2..10, кадр 1 не перезаписувався сервером
     res = save(client, FR[0], [tshape(SQ(10, 10), tid)])
-    assert res["tracks"] == ["1"] and res["frames"] == FR[1:]
+    assert res["tracks"] == [1] and res["frames"] == FR[1:]
     for s in FR[1:]:
         sh = track_shape(cfg, s, tid)
         assert sh and sh["flags"]["keyframe"] is False and centroid(sh["points"]) == (20, 20)
@@ -108,11 +108,11 @@ def test_track_lifecycle(ws):
     assert abs(centroid(track_shape(cfg, FR[2], tid)["points"])[0] - 40) < 0.5   # кадр 3: половина шляху
     assert centroid(track_shape(cfg, FR[7], tid)["points"]) == (60, 20)
     data = T.load_tracks(cfg)
-    assert sorted(data["tracks"]["1"]["keyframes"]) == [FR[0], FR[4]]
+    assert sorted(data["tracks"]["seq_1_#1"]["keyframes"]) == [FR[0], FR[4]]
 
     # 3) збереження без змін (матеріалізований кадр) — ключовий кадр НЕ з'являється
     save(client, FR[2], shapes_of(cfg, FR[2]))
-    assert sorted(T.load_tracks(cfg)["tracks"]["1"]["keyframes"]) == [FR[0], FR[4]]
+    assert sorted(T.load_tracks(cfg)["tracks"]["seq_1_#1"]["keyframes"]) == [FR[0], FR[4]]
 
     # 4) зміна класу на будь-якому кадрі → клас усього треку
     sh = shapes_of(cfg, FR[7]); sh[0]["label"] = "vesicle"
@@ -155,18 +155,18 @@ def test_split_merge_delete_and_mot(ws):
     assert lines[0] == "1,3,10.00,10.00,20.00,20.00,1,-1,-1,-1"
     assert {ln.split(",")[1] for ln in lines} == {"3", str(new)} and len(lines) == 10
 
-    r = client.post(f"/api/tracks/3/merge", json={"from": new}).get_json()
+    r = client.post(f"/api/tracks/3/merge", json={"from": new, "stem": FR[0]}).get_json()
     assert r["ok"]
     for s in FR:
         assert track_shape(cfg, s, 3) is not None and track_shape(cfg, s, new) is None
-    assert str(new) not in T.load_tracks(cfg)["tracks"]
+    assert f"seq_1_#{new}" not in T.load_tracks(cfg)["tracks"]
     listing = client.get("/api/tracks").get_json()["tracks"]
-    assert listing == [{"id": 3, "label": "nucleus", "series": "seq_1_", "keyframes": listing[0]["keyframes"],
+    assert listing == [{"id": 3, "key": "seq_1_#3", "label": "nucleus", "series": "seq_1_", "keyframes": listing[0]["keyframes"],
                         "first": FR[0], "last": FR[-1], "frames": 10}]
 
-    r = client.delete("/api/tracks/3").get_json()
+    r = client.delete(f"/api/tracks/3?stem={FR[0]}").get_json()
     assert r["ok"] and all(track_shape(cfg, s, 3) is None for s in FR)
-    assert client.delete("/api/tracks/3").status_code == 404
+    assert client.delete(f"/api/tracks/3?stem={FR[0]}").status_code == 404
     assert client.post("/api/tracks/99/split", json={"stem": FR[0]}).status_code == 404
 
 
@@ -193,23 +193,23 @@ def test_tracks_travel_with_export_import_and_pack(ws, tmp_path):
     src = scan["sources"][0]
     r = c2.post("/api/workspace/import-apply", json={"scan_id": scan["scan_id"],
                 "picks": [{"idx": src["idx"], "stems": src["stems"]}]}).get_json()
-    assert r["ok"] and r.get("tracks_copied") and "5" in T.load_tracks(cfg2)["tracks"]
+    assert r["ok"] and r.get("tracks_copied") and "seq_1_#5" in T.load_tracks(cfg2)["tracks"]
     assert track_shape(cfg2, FR[4], 5) is not None
     # повторний імпорт, коли локально трек #5 інший → свій лишається, попередження
     other = {"label": "vesicle", "series": "seq_1_", "keyframes": {FR[0]: {"points": SQ(50, 50), "outside": False}}}
-    T.save_tracks(cfg2, {"version": 1, "next_id": 9, "tracks": {"5": other}})
+    T.save_tracks(cfg2, {"version": 2, "next_id": {"seq_1_": 9}, "tracks": {"seq_1_#5": other}})
     scan = c2.post("/api/workspace/import-scan", data={"files": (io.BytesIO(data), "e.zip")},
                    content_type="multipart/form-data").get_json()
     r = c2.post("/api/workspace/import-apply", json={"scan_id": scan["scan_id"],
                 "picks": [{"idx": scan["sources"][0]["idx"], "stems": [FR[0]]}]}).get_json()
-    assert r.get("tracks_kept_local") and T.load_tracks(cfg2)["tracks"] == {"5": other}
+    assert r.get("tracks_kept_local") and T.load_tracks(cfg2)["tracks"] == {"seq_1_#5": other}
     # локально треків нема (напр. набір щойно повернули з архіву) → трек з архіву додається
     T.save_tracks(cfg2, {"version": 1, "next_id": 9, "tracks": {}})
     scan = c2.post("/api/workspace/import-scan", data={"files": (io.BytesIO(data), "e.zip")},
                    content_type="multipart/form-data").get_json()
     r = c2.post("/api/workspace/import-apply", json={"scan_id": scan["scan_id"],
                 "picks": [{"idx": scan["sources"][0]["idx"], "stems": [FR[0]]}]}).get_json()
-    assert r.get("tracks_copied") and not r.get("tracks_kept_local") and "5" in T.load_tracks(cfg2)["tracks"]
+    assert r.get("tracks_copied") and not r.get("tracks_kept_local") and "seq_1_#5" in T.load_tracks(cfg2)["tracks"]
 
     # фінальний датасет: tracks.json + MOT-таблиця серії
     sys.path.insert(0, str(HERE.parent.parent.parent / "tools" / "launchers"))
@@ -239,7 +239,7 @@ def test_undo_server_ops(ws):
     # той самий undo_id вдруге — 404 (вже використаний)
     assert client.post("/api/tracks/undo", json={"undo_id": r["undo_id"]}).status_code == 404
 
-    r = client.delete("/api/tracks/4").get_json()
+    r = client.delete(f"/api/tracks/4?stem={FR[0]}").get_json()
     assert all(track_shape(cfg, s, 4) is None for s in FR)
     client.post("/api/tracks/undo", json={"undo_id": r["undo_id"]})
     assert {s: shapes_of(cfg, s) for s in FR} == before
@@ -277,5 +277,36 @@ def test_delete_track_removes_duplicates(ws):
     env["shapes"].append(tshape(SQ(60, 60), 3))            # дублікат треку на кадрі 3
     p.write_text(json.dumps(env))
     assert sum(1 for s in shapes_of(cfg, FR[2]) if (s.get("flags") or {}).get("track_id") == 3) == 2
-    assert client.delete("/api/tracks/3").get_json()["ok"]
+    assert client.delete(f"/api/tracks/3?stem={FR[0]}").get_json()["ok"]
     assert all(not shapes_of(cfg, s) for s in FR)
+
+
+def test_track_numbers_per_series_and_migration(ws):
+    """Номери треків окремі для кожної серії; tracks.json v1 (глобальні номери) при старті
+    перенумеровується з 1 у кожній серії разом із flags.track_id у полігонах кадрів."""
+    client, cfg, st = ws
+    a = client.post("/api/tracks/new", json={"stem": FR[0]}).get_json()["track_id"]
+    b = client.post("/api/tracks/new", json={"stem": FR[0]}).get_json()["track_id"]
+    c = client.post("/api/tracks/new", json={"stem": "seq_2_0001"}).get_json()["track_id"]
+    assert (a, b, c) == (1, 2, 1)                       # нова серія — знову з 1
+    save(client, FR[0], [tshape(SQ(10, 10), 2)])
+    save(client, "seq_2_0001", [tshape(SQ(50, 50), 1)])
+    keys = set(T.load_tracks(cfg)["tracks"])
+    assert keys == {"seq_1_#2", "seq_2_#1"}
+    # видалення треку 1 серії seq_2_ не чіпає серію seq_1_
+    assert client.delete("/api/tracks/1?stem=seq_2_0001").get_json()["ok"]
+    assert track_shape(cfg, FR[3], 2) is not None and not shapes_of(cfg, "seq_2_0001")
+
+    # міграція v1: глобальні номери 6 і 9 у серії seq_1_ → 1 і 2, полігони кадрів переписано
+    T.save_tracks(cfg, {"version": 1, "next_id": 10, "tracks": {
+        "6": {"label": "nucleus", "series": "seq_1_", "keyframes": {FR[0]: {"points": SQ(10, 10), "outside": False}}},
+        "9": {"label": "nucleus", "series": "seq_1_", "keyframes": {FR[0]: {"points": SQ(60, 60), "outside": False}}}}})
+    env = json.loads((cfg.polygons_dir / f"{FR[0]}.json").read_text())
+    env["shapes"] = [tshape(SQ(10, 10), 6), tshape(SQ(60, 60), 9)]
+    (cfg.polygons_dir / f"{FR[0]}.json").write_text(json.dumps(env))
+    maps = T.migrate_renumber(cfg)
+    assert maps == {"seq_1_": {6: 1, 9: 2}}
+    data = T.load_tracks(cfg)
+    assert set(data["tracks"]) == {"seq_1_#1", "seq_1_#2"} and data["next_id"]["seq_1_"] == 3
+    assert [s["flags"]["track_id"] for s in shapes_of(cfg, FR[0])] == [1, 2]
+    assert T.migrate_renumber(cfg) == {}                # разово: v2 вже не чіпається
