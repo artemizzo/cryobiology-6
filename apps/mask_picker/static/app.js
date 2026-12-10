@@ -20,6 +20,7 @@ import { api } from "./modules/api.js";
 import { state, appLabels, setAppLabels, setStemLabelSets, MANUAL_MODEL } from "./modules/state.js";
 import { openZoom, quitApp } from "./modules/zoom_modal.js";
 import { openStats } from "./modules/stats.js";
+import { openShop, refreshShop, startTimeTracking } from "./modules/shop.js";
 import {
   renderAll, reloadCatalog, restoreLastStem,
   selectModel, excludePhoto, skip, unset, hardReset, next, prev, goto,
@@ -81,7 +82,10 @@ async function init() {
   $("#userInput").addEventListener("change", (e) => {
     state.user = e.target.value.trim();
     try { localStorage.setItem("mask_picker_user", state.user); } catch (_) {}
+    refreshShop();   // інше ім'я — свій рахунок і свої «вдягнені» товари
   });
+  startTimeTracking();
+  refreshShop();
 
   setAppLabels((state.config.labels && state.config.labels.length)
     ? state.config.labels
@@ -104,6 +108,7 @@ function bindEvents() {
   const btnExclude = $("#btnExclude");
   if (btnExclude) btnExclude.onclick = excludePhoto;
   $("#btnStats").onclick = openStats;
+  $("#btnShop").onclick = openShop;
   $("#btnHelp").onclick = () => $("#helpModal").classList.add("open");
   const btnQuit = $("#btnQuit");
   if (btnQuit) btnQuit.onclick = quitApp;

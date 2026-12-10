@@ -35,6 +35,7 @@ import {
   $, _hexToRgba, _pointInPoly, _projectPointOnSegment, showToast,
 } from "../util.js";
 import { api } from "../api.js";
+import { confettiAt } from "../shop.js";
 import { state, appLabels, usableLabels, getLabelColor, DEFAULT_LABEL, MANUAL_MODEL } from "../state.js";
 
 const FREEHAND_MIN_DIST = 15;          // px у image-space між точками freehand
@@ -782,6 +783,16 @@ export const polygonsMixin = {
     pg.freehand = null;
     this._polyMarkDirty();
     this._polyRedraw();
+    // 🎉 товар «Конфеті» з магазину (shop.js) — з центру щойно замкненого полігона
+    if (window.__mpConfetti) {
+      const pts = pg.shapes[pg.shapes.length - 1].points;
+      const svg = this._svg();
+      const pt = svg.createSVGPoint();
+      pt.x = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+      pt.y = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      const sp = pt.matrixTransform(svg.getScreenCTM());
+      confettiAt(sp.x, sp.y);
+    }
   },
 
   _polyCancelDraft() {

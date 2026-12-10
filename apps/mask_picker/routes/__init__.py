@@ -23,6 +23,7 @@ from . import (
     api_labels,
     api_misc,
     api_polygons,
+    api_rewards,
     api_state,
     api_tracks,
     api_workspace,
@@ -43,3 +44,4 @@ def register_all(app: Flask, cfg: Config, state: StateStore,
     app.register_blueprint(api_tracks.make_blueprint(cfg, state, catalog))
     app.register_blueprint(api_workspace.make_blueprint(cfg, state, catalog))
     app.register_blueprint(api_archive.make_blueprint(cfg, state, catalog))
+    app.register_blueprint(api_rewards.make_blueprint(cfg, state, catalog))

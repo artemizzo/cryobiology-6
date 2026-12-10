@@ -95,6 +95,12 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
         # Заповнимо imagePath якщо пустий
         if not body.get("imagePath"):
             body["imagePath"] = _find_image_filename(cfg.images_dir, stem) or f"{stem}.jpg"
+        # 🛒 рахунок анотатора (rewards.py): скільки полігонів ДОДАНО цим збереженням
+        try:
+            _old = json.loads(_polygons_path(cfg.polygons_dir, stem).read_text(encoding="utf-8"))
+            old_n = len(_old.get("shapes") or [])
+        except Exception:
+            old_n = 0
         try:
             _backup_polygons(cfg.polygons_dir, stem)
             _rotate_backups(_polygons_backup_dir(cfg.polygons_dir, stem),
@@ -103,6 +109,12 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
         except Exception as e:
             print(f"[polygons] write failed for {stem}: {e}")
             return jsonify({"error": f"write failed: {e}"}), 500
+        try:
+            from .api_rewards import request_user
+            import rewards as _R
+            _R.add(cfg, request_user(), polygons=len(body.get("shapes") or []) - old_n)
+        except Exception as e:                     # рахунок не має ламати збереження
+            print(f"[rewards] {e}")
         # Day 7 lazy-bake: чистий save polygons JSON НЕ запікає у selected/.
         # Позначаємо stem dirty — bake відбудеться через Save All / Finalize.
         state.mark_dirty(stem)

@@ -33,8 +33,10 @@
     <div class="topbar__user">
       <label for="userInput" class="muted">Хто розмічає:</label>
       <input id="userInput" type="text" placeholder="your_name" />
+      <span id="userBadge" class="user-badge"></span>
       <button id="btnBulkUser" class="btn btn--ghost btn--sm" title="Призначити анотатора діапазону фото">👤</button>
       <button id="btnLabels" class="btn btn--ghost" title="Менеджер класів (лейблів)">🏷 Labels</button>
+      <button id="btnShop" class="btn btn--ghost" title="Магазин: монетки за полігони й час у програмі → теми, контури, значки">🛒</button>
       <button id="btnStats" class="btn btn--ghost" title="Показати статистику">📊</button>
       <button id="btnHelp" class="btn btn--ghost" title="Гарячі клавіші">?</button>
       <button id="btnQuit" class="btn btn--ghost btn--quit" title="Закрити Mask Picker (зупинити сервер)">✕</button>
@@ -82,6 +84,16 @@
       <div class="zoom-title" id="zoomTitle"></div>
       <div class="zoom-images" id="zoomImages"></div>
       <div class="zoom-hint muted">Клік по зображенню щоб закрити. Колесо миші — зум.</div>
+    </div>
+  </div>
+
+  <!-- ================ MODAL: 🛒 магазин (shop.js) ================ -->
+  <div class="modal" id="shopModal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__content modal__content--shop">
+      <button class="modal__close" data-close>×</button>
+      <h2>🛒 Магазин</h2>
+      <div id="shopBody">Завантаження…</div>
     </div>
   </div>
 

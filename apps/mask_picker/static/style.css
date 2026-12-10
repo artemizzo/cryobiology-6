@@ -950,3 +950,32 @@ kbd {
 .modal__content--cleanup.editor--compact > :not(.cleanup__header):not(.cleanup__canvas-wrap):not(.modal__close) {
   display: none !important;
 }
+
+/* ── 🛒 Магазин (shop.js) ─────────────────────────────────────────────── */
+.modal__content--shop { max-width: 760px; }
+.modal__content--shop h3 { font-size: 14px; margin: 14px 0 6px; }
+.shop__stats { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.shop__balance { font-size: 15px; }
+.shop__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.shop__item { border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.shop__item--on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.shop__title { font-weight: 600; font-size: 13px; }
+.shop__desc { font-size: 11px; flex: 1; }
+.user-badge { font-size: 18px; margin-left: -2px; cursor: default; }
+/* теми: лише кольорові змінні */
+body.theme-ocean  { --bg: #07151d; --surface: #0b2230; --surface-2: #0f2c3d; --border: #1b4157; --accent: #3fd0e0; --accent-strong: #19b5c8; }
+body.theme-forest { --bg: #0b130d; --surface: #122016; --surface-2: #182a1d; --border: #29432f; --accent: #7bd88f; --accent-strong: #4fbf68; }
+body.theme-sunset { --bg: #1a0f12; --surface: #26151b; --surface-2: #311b23; --border: #4d2a35; --accent: #ff9a6b; --accent-strong: #ff6f8e; }
+body.theme-neon   { --bg: #0b0714; --surface: #140d24; --surface-2: #1c1233; --border: #3a2266; --accent: #c86bff; --accent-strong: #ff4fd8; }
+/* контури полігонів */
+body.polys-thick .polygon-shape { stroke-width: calc(3px * var(--zinv, 1)); }
+body.polys-thick .polygon-shape--selected { stroke-width: calc(4px * var(--zinv, 1)); }
+body.polys-glow .polygon-shape { filter: drop-shadow(0 0 calc(3px * var(--zinv, 1)) rgba(120, 200, 255, 0.95)); }
+/* конфеті */
+.confetti { position: fixed; width: 7px; height: 11px; border-radius: 2px; z-index: 9999; pointer-events: none;
+  animation: confetti-fly 1s ease-out forwards; }
+@keyframes confetti-fly {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); opacity: 0; }
+}
