@@ -4,7 +4,7 @@
 // час, поки вкладка відкрита на екрані (рахує цей модуль: кожні 15 с, якщо вкладка видима,
 // відправка раз на 30 с і при закритті вкладки). 1 полігон = 1 🪙, 1 хвилина = 1 🪙.
 // Товари — лише косметика: тема (клас body.theme-*), контури (body.polys-*), значок біля
-// імені, конфеті й звук «хедшот» при замиканні полігона, пасхалка. Рішення мейнтейнера: без захисту від
+// імені, конфеті при замиканні полігона, пасхалка. Рішення мейнтейнера: без захисту від
 // накрутки.
 import { $, showToast } from "./util.js";
 import { api } from "./api.js";
@@ -63,7 +63,6 @@ export function applyEquipped(view) {
   const badge = $("#userBadge");
   if (badge) badge.textContent = "";
   window.__mpConfetti = eq.fx === "fx_confetti";
-  window.__mpHeadshot = eq.sound === "sfx_headshot";
 }
 
 export async function refreshShop() {
@@ -83,8 +82,8 @@ function _renderCoins() {
 // ── Вікно магазину ──────────────────────────────────────────────────────────
 const SLOT_TITLES = { theme: "Теми", polys: "Контури полігонів", deco: "Новий рік", cursor: "Курсори",
   badge: "Значки", fx: "Ефекти", secret: "???" };
-// Слот ≠ розділ: звук — окремий слот (можна разом з конфеті), але показується в «Ефектах».
-const SECTION_OF = { sound: "fx" };
+// Слот ≠ розділ (на майбутнє: товар з окремим слотом можна показати в іншому розділі).
+const SECTION_OF = {};
 const fmtTime = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} год ${m} хв` : `${m} хв`; };
 
 // Чит-код: набрати «money» (будь-де, поки відкрите вікно магазину) → +1000 🪙 (для тестування).
@@ -155,7 +154,6 @@ async function _buy(item) {
     showToast(`🛒 Куплено: ${it ? it.title : item}`, "ok", 3000);
     if (item === "secret_cam") showToast("🌀 Alt+Shift+F у редакторі при наближенні…", "ok", 6000);
     if (item === "secret_cheese") showToast("🪤 Клац! Сир був у мишоловці.", "ok", 4000);
-    if (item === "sfx_headshot") headshot();
   } catch (e) { showToast(`Магазин: ${e.message}`, "err", 4000); }
 }
 
@@ -166,50 +164,8 @@ async function _equip(slot, item) {
   } catch (e) { showToast(`Магазин: ${e.message}`, "err", 4000); }
 }
 
-// ── 🔊 «Хедшот» (товар sfx_headshot): свій файл, якщо покладено, інакше синтезоване «дзиньк» ──
-let _ac = null;
-// Свій звук: файл static/sounds/headshot.(mp3|wav|ogg) (не в git — кожен кладе свій, README.txt там же).
-let _ownSound;                      // undefined — ще не шукали; null — нема; рядок — URL
-async function _findOwnSound() {
-  if (_ownSound !== undefined) return _ownSound;
-  _ownSound = null;
-  for (const ext of ["mp3", "wav", "ogg"]) {
-    try {
-      const r = await fetch(`/static/sounds/headshot.${ext}`, { method: "HEAD" });
-      if (r.ok) { _ownSound = `/static/sounds/headshot.${ext}`; break; }
-    } catch { /* нема */ }
-  }
-  return _ownSound;
-}
-export async function headshot() {
-  const own = await _findOwnSound();
-  if (own) { const a = new Audio(own); a.volume = 0.6; a.play().catch(() => {}); return; }
-  _synthHeadshot();
-}
-function _synthHeadshot() {
-  try {
-    _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
-    const t = _ac.currentTime, out = _ac.createGain();
-    out.gain.value = 0.35; out.connect(_ac.destination);
-    // дзвінкі неспівмірні частоти = «метал»; швидке згасання
-    for (const [f, a, d] of [[1870, 0.55, 0.55], [2960, 0.35, 0.4], [4410, 0.22, 0.25], [6150, 0.12, 0.15]]) {
-      const o = _ac.createOscillator(), g = _ac.createGain();
-      o.type = "sine"; o.frequency.setValueAtTime(f * 1.02, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
-      g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02);
-    }
-    // короткий «клац» на початку
-    const n = _ac.createBuffer(1, Math.floor(_ac.sampleRate * 0.02), _ac.sampleRate), ch = n.getChannelData(0);
-    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) ** 3;
-    const ns = _ac.createBufferSource(), hp = _ac.createBiquadFilter();
-    hp.type = "highpass"; hp.frequency.value = 3000; ns.buffer = n;
-    ns.connect(hp); hp.connect(out); ns.start(t);
-  } catch { /* без звуку — не біда */ }
-}
-
-// ── 🎉 Конфеті (товар fx_confetti) і 🔊 хедшот — при замиканні полігона ─────────
+// ── 🎉 Конфеті (товар fx_confetti) — при замиканні полігона ──────────────────────
 export function confettiAt(x, y) {
-  if (window.__mpHeadshot) headshot();
   if (!window.__mpConfetti) return;
   const colors = ["#ff6b6b", "#ffd24a", "#5ad18b", "#6ea8ff", "#cc44ff", "#ff8844"];
   for (let i = 0; i < 28; i++) {
