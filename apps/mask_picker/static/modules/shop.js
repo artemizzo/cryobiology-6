@@ -166,9 +166,27 @@ async function _equip(slot, item) {
   } catch (e) { showToast(`Магазин: ${e.message}`, "err", 4000); }
 }
 
-// ── 🔊 «Хедшот» (товар sfx_headshot): металеве «дзиньк», синтезоване WebAudio (без файлів) ──
+// ── 🔊 «Хедшот» (товар sfx_headshot): свій файл, якщо покладено, інакше синтезоване «дзиньк» ──
 let _ac = null;
-export function headshot() {
+// Свій звук: файл static/sounds/headshot.(mp3|wav|ogg) (не в git — кожен кладе свій, README.txt там же).
+let _ownSound;                      // undefined — ще не шукали; null — нема; рядок — URL
+async function _findOwnSound() {
+  if (_ownSound !== undefined) return _ownSound;
+  _ownSound = null;
+  for (const ext of ["mp3", "wav", "ogg"]) {
+    try {
+      const r = await fetch(`/static/sounds/headshot.${ext}`, { method: "HEAD" });
+      if (r.ok) { _ownSound = `/static/sounds/headshot.${ext}`; break; }
+    } catch { /* нема */ }
+  }
+  return _ownSound;
+}
+export async function headshot() {
+  const own = await _findOwnSound();
+  if (own) { const a = new Audio(own); a.volume = 0.6; a.play().catch(() => {}); return; }
+  _synthHeadshot();
+}
+function _synthHeadshot() {
   try {
     _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
     const t = _ac.currentTime, out = _ac.createGain();

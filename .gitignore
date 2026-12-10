@@ -51,3 +51,8 @@ overlay_index.html
 
 # ── Конфіг із локальними шляхами (за бажанням; шаблон — config.example.yaml) ──
 # apps/mask_picker/config.yaml
+
+# ── Свій звук «Хедшоту» (кожен кладе свій, див. static/sounds/README.txt) ──
+apps/mask_picker/static/sounds/*.mp3
+apps/mask_picker/static/sounds/*.wav
+apps/mask_picker/static/sounds/*.ogg
