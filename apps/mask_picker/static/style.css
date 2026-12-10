@@ -19,21 +19,25 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
   font: 14px/1.4 -apple-system, Segoe UI, Roboto, sans-serif; }
+/* Сторінка рівно на висоту вікна, без прокрутки: шапка — скільки займе, решта — .main
+   (2026-12-11: раніше .main = 100vh − 52px, і вища шапка давала смугу прокрутки). */
+body { display: flex; flex-direction: column; overflow: hidden; }
 
 .muted { color: var(--muted); font-size: 12px; }
 
 /* -------------- Topbar -------------- */
 .topbar {
+  flex: 0 0 auto;
   display: flex; align-items: center; gap: 16px;
   padding: 10px 16px; border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 .topbar__title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
 .logo { font-size: 20px; }
-.topbar__progress { flex: 1; display: flex; align-items: center; gap: 10px; }
+.topbar__progress { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 10px; }
 .progress { flex: 1; height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
 .progress__fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width 0.3s; }
-.progress__label { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--fg-dim); min-width: 120px; text-align: right; }
+.progress__label { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--fg-dim); min-width: 120px; text-align: right; white-space: nowrap; }
 .topbar__workspace {
   display: flex; align-items: center; gap: 6px;
   border-right: 1px solid var(--border); padding-right: 12px; margin-right: 4px;
@@ -48,7 +52,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
 .topbar__user input:focus { outline: 1px solid var(--accent); }
 
 /* -------------- Main layout -------------- */
-.main { display: flex; height: calc(100vh - 52px); }
+.main { display: flex; flex: 1 1 0; min-height: 0; }
 
 /* -------------- Sidebar -------------- */
 .sidebar {
@@ -978,4 +982,23 @@ body.polys-glow .polygon-shape { filter: drop-shadow(0 0 calc(3px * var(--zinv, 
 @keyframes confetti-fly {
   0% { transform: translate(0, 0) rotate(0); opacity: 1; }
   100% { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); opacity: 0; }
+}
+
+/* 🛒 кнопка магазину — завжди в один рядок (інакше шапка ставала вищою) */
+#btnShop { white-space: nowrap; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+/* Вужчі екрани (≤1800 px): шапка компактніша, щоб «?» і «✕» не виїжджали за край */
+@media (max-width: 1800px) {
+  .topbar { gap: 8px; padding: 8px 10px; }
+  .topbar__user { gap: 4px; }
+  .topbar__user input { width: 100px; }
+  .topbar__user > .muted { display: none; }               /* підпис «Хто розмічає:» — є placeholder */
+  .topbar .btn--ghost { padding-left: 6px; padding-right: 6px; }
+  .progress__label { min-width: 0; white-space: nowrap; }
+  #projectBadge { display: none; }                       /* «• N model(s) • папка» — довідково */
+  .topbar__workspace .muted { max-width: 90px; }
+}
+@media (max-width: 1200px) {
+  .topbar__progress .progress { display: none; }         /* лишається лише лічильник «N/M» */
+  .topbar__title span:not(.logo) { display: none; }
 }
