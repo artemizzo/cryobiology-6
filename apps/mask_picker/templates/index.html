@@ -281,7 +281,7 @@
         <tr><td><kbd>←↑→↓</kbd> (<kbd>Shift</kbd> ×10)</td><td>Зсунути вибрані точки / полігон</td></tr>
         <tr><td>dblclick по лінії / <kbd>Alt</kbd>+клік по точці</td><td>Додати / видалити точку</td></tr>
         <tr><td><kbd>Delete</kbd></td><td>Видалити вибрані точки / полігон</td></tr>
-        <tr><td>✂ Розрив</td><td>Клік по лінії — розрив; <kbd>Shift</kbd>+клік — інший шматок; <kbd>Delete</kbd> — видалити шматок; клік по кінцю — домальовувати; <kbd>Enter</kbd> — замкнути; <kbd>Esc</kbd> — вийти</td></tr>
+        <tr><td>✂ Розрив</td><td>Клік по лінії — розрив; <kbd>Shift</kbd>+клік — інший шматок; <kbd>Delete</kbd> / <kbd>Enter</kbd> — видалити шматок (домальовувати — лише коли шматок один); клік по кінцю — домальовувати; <kbd>Enter</kbd> — замкнути; <kbd>Esc</kbd> — вийти</td></tr>
         <tr><td>👻◀ / ▶👻</td><td>Тінь попереднього / наступного фото; <kbd>P</kbd>+клік по тіні — скопіювати</td></tr>
         <tr><td>🎞 Трек / 📎 До треку…</td><td>Зробити полігон треком / зробити його формою наявного треку (номер лишається)</td></tr>
         <tr><td>⛔ / ✂ / 🔗 / 🗑 Трек</td><td>Outside на кадрі / розділити / злити / прибрати трек</td></tr>
@@ -513,7 +513,7 @@
           <button class="btn btn--mini btn--mini-active" data-poly-bg="original">Оригінал</button>
           <button class="btn btn--mini" data-poly-bg="overlay">Overlay</button>
         </div>
-        <label class="muted">
+        <label class="muted" id="polyShowMarkersWrap">
           <input type="checkbox" id="polyShowMarkers" checked /> Показати маркери
         </label>
         <button class="btn btn--ghost btn--mini" id="polyZoomReset" title="Скинути зум (1:1)">⤢ 100%</button>
@@ -553,9 +553,9 @@
 
         <div class="cleanup__spacer"></div>
         <div class="cleanup__toolmode" role="group" title="Інструмент">
-          <button class="btn btn--mini" data-poly-tool="draw" title="Малювати полігон (D). Клік ще раз або Esc — вимкнути. За замовч.: редагування кліком по полігону/вершині/ребру">✏️ Draw</button>
-          <button class="btn btn--mini" data-poly-tool="pick" title="Pick (P): клік по полігону-тіні сусіднього фото — скопіювати його; клік по клітині на масці — взяти її контур">🎯 Pick</button>
-          <button class="btn btn--mini" data-poly-tool="break" title="Розірвати контур полігона (B): клік по ребру або точці. Далі: розірвати ще раз, видалити фрагмент, домалювати від кінця, з'єднати/замкнути">✂ Розрив</button>
+          <button class="btn btn--mini" data-poly-tool="draw" title="Малювати полігон (D). Клік ще раз або Esc — вимкнути. За замовч.: редагування кліком по полігону/вершині/ребру">✏️ Draw <kbd>D</kbd></button>
+          <button class="btn btn--mini" data-poly-tool="pick" title="Pick (P): клік по полігону-тіні сусіднього фото — скопіювати його; клік по клітині на масці — взяти її контур">🎯 Pick <kbd>P</kbd></button>
+          <button class="btn btn--mini" data-poly-tool="break" title="Розірвати контур полігона (B): клік по ребру або точці. Далі: розірвати ще раз, видалити фрагмент, домалювати від кінця, з'єднати/замкнути">✂ Розрив <kbd>B</kbd></button>
         </div>
         <div class="cleanup__toolmode" role="group" title="Тінь сусідніх фото (як onion skin в анімації)">
           <button id="polyGhostPrev" class="btn btn--mini" title="Показати тінню полігони ПОПЕРЕДНЬОГО фото у списку (рожеві)">👻◀ Попереднє</button>

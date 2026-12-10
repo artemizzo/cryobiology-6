@@ -30,8 +30,17 @@ function _setBakeBar(fillEl, frac) {
   fillEl.style.width = `${pct}%`;
 }
 
+// Кнопка «💾 Зберегти все» показує прогрес, поки вікно запікання сховане (2026-12-11:
+// «Закрити» під час запікання раніше не працювала — тепер ховає вікно, запікання йде далі).
+const BAKE_BTN_TEXT = "💾 Зберегти все";
+function _bakeBtnProgress(text) {
+  const b = $("#btnBakeAll");
+  if (b) b.textContent = text || BAKE_BTN_TEXT;
+}
+
 function _renderBakeProgress(p) {
   const photoFrac = p.photo_total ? p.photo_done / p.photo_total : 0;
+  if (bakePollTimer) _bakeBtnProgress(`💾 ${Math.round(photoFrac * 100)}% (${p.photo_done}/${p.photo_total})`);
   _setBakeBar($("#bakePhotoFill"), photoFrac);
   $("#bakePhotoText").textContent = `${p.photo_done} / ${p.photo_total}`;
   _setBakeBar($("#bakeInstFill"), p.phase_frac || 0);
@@ -42,6 +51,12 @@ function _renderBakeProgress(p) {
 
 function _finishBake(p) {
   if (bakePollTimer) { clearInterval(bakePollTimer); bakePollTimer = null; }
+  _bakeBtnProgress(null);
+  $("#bakeAllClose").textContent = "Закрити";
+  if (!$("#bakeAllModal").classList.contains("open") && reloadCatalogFn) {
+    // вікно сховане — оновити список (жовті крапки зникають) самим
+    reloadCatalogFn(true).then(() => renderAllFn && renderAllFn()).catch(() => {});
+  }
   _setBakeBar($("#bakePhotoFill"), 1);
   _setBakeBar($("#bakeInstFill"), 1);
   $("#bakeInstText").textContent = "Завершено";
@@ -80,10 +95,12 @@ function _showBakeModal(photoTotal, title) {
   $("#bakeAllTitle").textContent = title;
   $("#bakeAllIntro").textContent =
     `Запікаю ${photoTotal} фото у фінальні маски. Це може зайняти ` +
-    `кілька хвилин — будь ласка, не закривай вкладку.`;
+    `кілька хвилин — не закривай вкладку браузера. Це вікно можна сховати («Сховати»): ` +
+    `запікання йде далі, прогрес — на кнопці «💾» угорі.`;
   $("#bakeAllStatus").textContent = "";
   $("#bakeAllStatus").classList.remove("bake__status--err");
-  $("#bakeAllClose").disabled = true;
+  $("#bakeAllClose").disabled = false;
+  $("#bakeAllClose").textContent = "Сховати";
   _setBakeBar($("#bakePhotoFill"), 0);
   _setBakeBar($("#bakeInstFill"), 0);
   $("#bakePhotoText").textContent = `0 / ${photoTotal}`;
@@ -617,12 +634,17 @@ export function bindEvents() {
   // "з нуля" checkbox → full rebake of ALL photos (was the 🔥 button); else
   // bake only dirty stems. runBakeAll(true) confirms first (slow op).
   if (btnBakeAll) btnBakeAll.onclick = () => {
+    if (bakePollTimer) { $("#bakeAllModal").classList.add("open"); return; }   // йде запікання — показати вікно
     const scratch = $("#bakeFromScratch");
     runBakeAll(!!(scratch && scratch.checked));
   };
   if (bakeAllClose) {
     bakeAllClose.onclick = async () => {
       $("#bakeAllModal").classList.remove("open");
+      if (bakePollTimer) {                    // запікання ще триває — лише сховати вікно
+        showToast("Запікання триває у фоні — прогрес на кнопці «💾» угорі (клік — показати вікно)", "ok", 4000);
+        return;
+      }
       // Перечитуємо catalog — dirty-крапки мають зникнути для запечених фото.
       if (reloadCatalogFn) await reloadCatalogFn(true);
       if (renderAllFn) renderAllFn();

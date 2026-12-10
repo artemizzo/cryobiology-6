@@ -375,7 +375,12 @@ kbd {
 .modal__content--cleanup {
   max-width: 98vw; max-height: 96vh; width: 98vw; height: 96vh;
   padding: 10px 14px; display: flex; flex-direction: column;
+  /* Без смуги прокрутки (2026-12-11): вікно редактора не прокручується — інакше колесом
+     можна було «відкрутити» шапку з поля зору. Місце під фото — flex:1 у wrap. */
+  overflow: hidden;
 }
+.modal__content--cleanup > * { flex-shrink: 0; }
+.modal__content--cleanup > .cleanup__canvas-wrap { flex: 1 1 0; min-height: 160px; }
 .cleanup__header {
   display: flex; align-items: baseline; justify-content: space-between;
   padding: 0 28px 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 10px;

@@ -24,15 +24,25 @@ const PREFETCH = 6;         // кадрів наперед у напрямку �
 export const holdMixin = {
   // keydown Q/W (без автоповтору). mode: "nav" (Q/W) або "peek" (Shift+Q/W).
   _holdStart(code, dir, mode) {
+    // Перемикання напрямку «на льоту» (Q натиснуто, ще не відпустивши W): нова перемотка
+    // продовжує з кадру, на якому зупинилась попередня. Раніше попередня скасовувалась без
+    // переходу, і повзунок «телепортувався» назад на кадр, відкритий до перемотки.
+    const prev = this._hold;
+    const carry = prev && prev.mode === "nav" && mode === "nav" && prev.target !== null ? prev.target : null;
     this._holdStop(false);
-    if (mode === "peek") this._bgPeekStep(dir);
-    else this.gotoPhoto(dir);
     const h = { code, dir, mode, interval: START_INTERVAL, target: null };
     this._hold = h;
+    if (carry !== null) {
+      h.target = carry;
+      this._holdTick(h, true);          // перший крок одразу, далі — як звичайна перемотка
+      return;
+    }
+    if (mode === "peek") this._bgPeekStep(dir);
+    else this.gotoPhoto(dir);
     h.timer = setTimeout(() => this._holdTick(h), HOLD_DELAY);
   },
 
-  _holdTick(h) {
+  _holdTick(h, first = false) {
     if (this._hold !== h || !this.state.open) return;
     if (h.mode === "peek") {
       this._bgPeekStep(h.dir);
@@ -53,6 +63,7 @@ export const holdMixin = {
       }
       if (this._timelineDraw) this._timelineDraw();
     }
+    if (first) { h.timer = setTimeout(() => this._holdTick(h), HOLD_DELAY); return; }
     h.interval = Math.max(MIN_INTERVAL, h.interval * ACCEL);
     h.timer = setTimeout(() => this._holdTick(h), h.interval);
   },

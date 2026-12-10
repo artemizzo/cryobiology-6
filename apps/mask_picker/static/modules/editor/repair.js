@@ -36,7 +36,8 @@
  *                                            злиття; свій інший кінець →
  *                                            замкнути полігон (commit)
  *   Enter / «✔ Замкнути»                   → замкнути (єдиний фрагмент,
- *                                            кінці з'єднуються прямою)
+ *                                            кінці з'єднуються прямою); якщо фрагментів
+ *                                            кілька — Enter = видалити обраний (як Delete)
  *   Ctrl+Z                                 → крок назад у сеансі
  *   Esc                                    → вийти з домальовування; ще раз —
  *                                            скасувати сеанс
@@ -375,7 +376,22 @@ export const repairMixin = {
     if (ctrl && e.code === "KeyZ" && !e.shiftKey) { e.preventDefault(); this._repairUndo(); return true; }
     if (ctrl && (e.code === "KeyY" || e.code === "KeyZ")) { e.preventDefault(); return true; }
     // Space НЕ замикає (лишається pan): випадкове утримання не має завершувати ремонт.
-    if (e.key === "Enter") { e.preventDefault(); this._repairCommit(); return true; }
+    // Enter: якщо фрагментів кілька — видалити обраний (як Delete; запит мейнтейнера 2026-12-11),
+    // інакше — замкнути контур (як раніше).
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (r.pieces.length > 1 && !r.extend) {
+        if (r.selPiece < 0) {
+          let k = 0;
+          r.pieces.forEach((pc, i) => { if (_len(pc) < _len(r.pieces[k])) k = i; });
+          r.selPiece = k;
+        }
+        this._repairDeleteSelected();
+      } else {
+        this._repairCommit();
+      }
+      return true;
+    }
     if (e.key === "Delete") { e.preventDefault(); this._repairDeleteSelected(); return true; }
     if (e.key === "Backspace") { e.preventDefault(); this._repairPopExtendPoint(); return true; }
     return false;

@@ -209,6 +209,51 @@ export const historyMixin = {
     this._historyUpdateButtons();
   },
 
+  // ── Історія кожного фото переживає перехід між фото (2026-12-11) ──────────────────
+  // Раніше open/close стирали історію → після «📎 До треку» й гортання кадрів Ctrl+Z
+  // писав «Нема що відмінити» (скарга мейнтейнера). Тепер при закритті фото його стеки
+  // відкладаються (_historyStash), а при поверненні — відновлюються (_historyUnstash),
+  // АЛЕ лише якщо фото з того часу не змінилось ззовні: підпис (полігони + групи +
+  // cleanup) має збігтися з тим, що щойно завантажено. Інакше (напр. трек з іншого кадру
+  // перерахував цей кадр) стара історія відкидається — відкат був би на неактуальний стан.
+  // Записи з серверними операціями треків (trackop) не відкладаються: вони відновлюють
+  // файли всієї серії й могли б затерти пізніші правки на інших кадрах.
+  _historySig() {
+    const s = this.state;
+    return JSON.stringify({
+      // flags — з відсортованими ключами: сервер (tracks.sync_frame) пише ті самі прапорці
+      // в іншому порядку, і без цього підпис «змінювався» на рівному місці.
+      p: (s.polygons.shapes || []).map((sh) => [sh.label, sh.points,
+        Object.entries(sh.flags || {}).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))]),
+      g: (s.groups.list || []).map((g) => [g.id, g.class_name || g.cls || null, g.polygon_indices || [], g.instance_ids || []]),
+      c: s.cleanup.rejectedSet ? [...s.cleanup.rejectedSet].sort((a, b) => a - b) : [],
+    });
+  },
+
+  _historyStash() {
+    const s = this.state;
+    const h = s.history;
+    this._histByStem = this._histByStem || new Map();
+    if (!s.stem) return;
+    this._histByStem.delete(s.stem);
+    if (!h || (!h.undo.length && !h.redo.length)) return;
+    if (h.undo.some((e) => e.trackop) || h.redo.some((e) => e.trackop)) return;
+    this._histByStem.set(s.stem, { undo: h.undo.slice(), redo: h.redo.slice(), sig: this._historySig() });
+    if (this._histByStem.size > 40) this._histByStem.delete(this._histByStem.keys().next().value);
+  },
+
+  _historyUnstash() {
+    const s = this.state;
+    const saved = this._histByStem && this._histByStem.get(s.stem);
+    if (!saved) return;
+    this._histByStem.delete(s.stem);
+    if (saved.sig !== this._historySig()) return;     // фото змінилось ззовні — історія застаріла
+    const h = this._historyEnsure();
+    h.undo.push(...saved.undo);
+    h.redo.push(...saved.redo);
+    this._historyUpdateButtons();
+  },
+
   _historyClear() {
     const h = this._historyEnsure();
     h.undo.length = 0;

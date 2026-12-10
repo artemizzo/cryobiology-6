@@ -6,11 +6,12 @@
  */
 
 import { $ } from "../util.js";
-import { state, DEFAULT_LABEL, filtered } from "../state.js";
+import { state, DEFAULT_LABEL, MANUAL_MODEL, filtered } from "../state.js";
 import { setActiveLabel } from "../labels.js";
 
 export const tabsMixin = {
   switchTab(tab) {
+    if (tab === "cleanup" && this._isManualModel()) tab = "polygons";   // у ручній розмітці Cleanup нема
     if (tab !== "cleanup" && tab !== "polygons" && tab !== "groups") return;
     if (tab === this.state.activeTab) return;
     if (this.state.polygons.repair) this._repairCancel("змінено таб");
@@ -37,11 +38,21 @@ export const tabsMixin = {
     this._updateHint();
   },
 
+  // Ручна розмітка (модель «manual») — Cleanup (чистка маски моделі) і «Показати маркери»
+  // (маркери Cleanup) не потрібні: масок нема (рішення мейнтейнера 2026-12-11).
+  _isManualModel() {
+    return !this.state.model || this.state.model === MANUAL_MODEL;
+  },
+
   _renderTabs() {
     const active = this.state.activeTab;
+    const manual = this._isManualModel();
     this._modal().querySelectorAll(".tab").forEach((t) => {
       t.classList.toggle("tab--active", t.dataset.tab === active);
+      if (t.dataset.tab === "cleanup") t.style.display = manual ? "none" : "";
     });
+    const mk = $("#polyShowMarkersWrap");
+    if (mk) mk.style.display = manual ? "none" : "";
     this._toolbarCleanup().style.display  = active === "cleanup"  ? "" : "none";
     this._toolbarPolygons().style.display = active === "polygons" ? "" : "none";
     const tbGroups = this._toolbarGroups();
@@ -189,7 +200,7 @@ export const tabsMixin = {
           : `✂ <b>Розрив</b> (фрагментів: ${r.pieces.length}): клік по лінії/точці — розірвати ще раз. ` +
             `<kbd>Shift</kbd>+клік — обрати фрагмент, <kbd>Delete</kbd> — видалити його. ` +
             (r.pieces.length > 1
-              ? `<b>Спершу видали старий фрагмент</b> — тоді можна домальовувати від кінця. `
+              ? `<b>Спершу видали старий фрагмент</b> (<kbd>Delete</kbd> / <kbd>Enter</kbd>) — тоді можна домальовувати від кінця. `
               : `Клік по кінцю (біле коло) — домальовувати. `) + `<kbd>Enter</kbd> — замкнути. ` +
             `<kbd>Ctrl+Z</kbd> — крок назад, <kbd>Esc</kbd> — скасувати розрив.`;
       } else if (this.state.polygons.tool === "break") {

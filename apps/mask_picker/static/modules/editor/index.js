@@ -237,7 +237,9 @@ export const editor = {
       await this.close();
     }
 
-    const tab = opts.tab || "cleanup";
+    let tab = opts.tab || "cleanup";
+    // Ручна розмітка: вкладки Cleanup нема (масок моделі нема) → одразу Polygons.
+    if (tab === "cleanup" && (!modelName || modelName === MANUAL_MODEL)) tab = "polygons";
     const s = this.state;
     s.open = true;
     s.stem = it.stem;
@@ -344,6 +346,7 @@ export const editor = {
       if (stale()) return false;
       await this._groupsLoad();
       if (stale()) return false;
+      this._historyUnstash();   // повернулись на фото — його Ctrl+Z знову працює (history.js)
 
       if (!cu.labelsInt32) this._sizeCanvases(s.W, s.H);  // cleanup-маска вже встановила W/H
 
@@ -578,6 +581,7 @@ export const editor = {
     this.state.groups.autosaveTimer = null;
     this._unbindEvents();
     this.state.open = false;
+    this._historyStash();   // відкласти історію фото — повернешся, і Ctrl+Z працює (history.js)
     this._historyClear();   // закриття редактора = commit-межа (bake при закритому)
     this.state.cleanup.labelsInt32 = null;
     this.state.cleanup.allIds = null;

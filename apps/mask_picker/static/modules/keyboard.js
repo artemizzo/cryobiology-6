@@ -10,12 +10,25 @@ import { next, prev, skip, unset, hardReset, selectModel } from "./catalog.js";
 let editorRef = null;
 export function setEditor(ed) { editorRef = ed; }
 
+// Клавіші належать редактору, поки його вікно на екрані — навіть у мить переходу між
+// кадрами, коли старий кадр уже закрито (state.open=false), а новий ще відкривається
+// (2026-12-11: інакше відпускання W губилось → перемотка «не зупинялась», а S/цифри могли
+// спрацювати на головному екрані). Keydown у цю мить — лише Q/W, keyup — завжди.
+function _editorOwnsKeys() {
+  return !!editorRef && (editorRef.state.open || !!editorRef._hold
+    || !!document.querySelector("#cleanupModal.open"));
+}
+
 export function bindEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
     // Обов'язкове вікно (data-required, напр. класи після імпорту) — клавіші не діють.
     if (document.querySelector(".modal.open[data-required]")) return;
-    if (editorRef && editorRef.state.open) { editorRef.onKey(e); return; }
+    if (_editorOwnsKeys()) {
+      // у мить переходу (open=false) — лише Q/W (перемотка/перехід накопичуються в gotoPhoto)
+      if (editorRef.state.open || e.code === "KeyQ" || e.code === "KeyW") editorRef.onKey(e);
+      return;
+    }
 
     if (e.key === "ArrowRight") { e.preventDefault(); next(); return; }
     if (e.key === "ArrowLeft") { e.preventDefault(); prev(); return; }
@@ -57,7 +70,7 @@ export function bindEvents() {
 
   document.addEventListener("keyup", (e) => {
     if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
-    if (editorRef && editorRef.state.open) { editorRef.onKeyUp(e); return; }
+    if (_editorOwnsKeys()) { editorRef.onKeyUp(e); return; }
     if (e.code === "KeyO") showOriginalPreview(false);
   });
 }

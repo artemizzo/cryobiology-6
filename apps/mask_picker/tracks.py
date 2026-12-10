@@ -276,14 +276,19 @@ def materialize(cfg: Config, state: StateStore, tid: str, track: Optional[dict],
         want = shape_at(track, frames, stem) if track else None
         env = _read_frame(cfg, stem)
         shapes = env["shapes"]
-        idx = next((i for i, sh in enumerate(shapes)
-                    if str((sh.get("flags") or {}).get("track_id")) == str(tid)), None)
+        idxs = [i for i, sh in enumerate(shapes)
+                if str((sh.get("flags") or {}).get("track_id")) == str(tid)]
+        idx = idxs[0] if idxs else None
         is_kf = bool(track) and stem in (track.get("keyframes") or {})
+        # Дублікати того самого треку на кадрі (не мають бути, але якщо з'явились —
+        # напр. давні дані) прибираються: інакше видалення треку лишало б «зайвий» полігон.
+        extra = idxs[1:] if want is not None else idxs
+        for i in sorted(extra, reverse=True):
+            shapes.pop(i)
+            _remap_groups_after_delete(cfg, stem, i)
         if want is None:
-            if idx is None:
+            if not idxs:
                 continue
-            shapes.pop(idx)
-            _remap_groups_after_delete(cfg, stem, idx)
         else:
             flags = {**((shapes[idx].get("flags") or {}) if idx is not None else {}),
                      "track_id": int(tid), "keyframe": is_kf}
@@ -294,7 +299,7 @@ def materialize(cfg: Config, state: StateStore, tid: str, track: Optional[dict],
             if idx is not None:
                 old = shapes[idx]
                 if (_same_points(old.get("points"), want) and old.get("label") == new_sh["label"]
-                        and (old.get("flags") or {}) == flags):
+                        and (old.get("flags") or {}) == flags and not extra):
                     continue
                 shapes[idx] = new_sh
             else:

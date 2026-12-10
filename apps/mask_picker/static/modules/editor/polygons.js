@@ -635,6 +635,8 @@ export const polygonsMixin = {
     if (pg.selectedShape < 0) return;
     this._polyPushUndoSnapshot();
     const removedIdx = pg.selectedShape;
+    const tid = ((pg.shapes[removedIdx] || {}).flags || {}).track_id;
+    if (tid !== undefined && tid !== null && this._trackOutsideNote) this._trackOutsideNote(tid);
     pg.shapes.splice(removedIdx, 1);
     pg.selectedShape = -1;
     pg.selectedVertices.clear();

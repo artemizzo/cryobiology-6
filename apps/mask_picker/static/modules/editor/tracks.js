@@ -96,9 +96,24 @@ export const tracksMixin = {
   async _trackOutside() {
     const cur = this._trackOfSelected();
     if (!cur || cur.tid === null) return;
-    this._polyDeleteSelectedShape();       // зник полігон треку з кадру = outside (сервер)
+    this._polyDeleteSelectedShape();       // зник полігон треку з кадру = outside (сервер); підказка — там
     await this._polySave(true);
-    showToast(`⛔ Трек #${cur.tid} закінчується на цьому кадрі (Ctrl+Z — повернути)`, "ok", 3500);
+  },
+
+  // Видалення полігона треку з кадру (Delete / ⛔ Outside) ≠ видалення треку: клітина
+  // схована від цього кадру до наступного ключового. Мейнтейнер плутав це з «трек не
+  // видаляється» (2026-12-11) → пояснюємо, до якого кадру і як прибрати трек повністю.
+  _trackOutsideNote(tid) {
+    const tl = this._tl;
+    const tr = tl && tl.tracks.find((t) => t.id === Number(tid));
+    const cur = tl ? tl.frames.findIndex((f) => f.stem === this.state.stem) : -1;
+    let next = -1;
+    if (tr && cur >= 0) for (let i = cur + 1; i < tr.cells.length; i++) if (tr.cells[i] === "k") { next = i; break; }
+    const tail = next >= 0
+      ? `з'явиться знову на кадрі ${tl.frames[next].num || next + 1} (там є ключовий кадр ◆)`
+      : "до кінця серії";
+    showToast(`⛔ Трек #${tid} схований з цього кадру — ${tail}. Прибрати трек з усіх кадрів — «🗑 Трек». ` +
+      "Ctrl+Z — повернути.", next >= 0 ? "warn" : "ok", 6000);
   },
 
   // Операція, що перезаписує й поточний кадр: зберегти → виконати → перечитати

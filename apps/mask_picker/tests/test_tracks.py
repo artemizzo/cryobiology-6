@@ -266,3 +266,16 @@ def test_timeline_endpoint(ws):
     # фото без серії — один кадр, без треків інших серій
     r2 = client.get("/api/timeline/other").get_json()
     assert [f["stem"] for f in r2["frames"]] == ["other"] and r2["tracks"] == []
+
+
+def test_delete_track_removes_duplicates(ws):
+    """Два полігони з тим самим track_id на кадрі (давні дані) — видалення треку прибирає обидва."""
+    client, cfg, st = ws
+    save(client, FR[0], [tshape(SQ(10, 10), 3)])
+    p = cfg.polygons_dir / f"{FR[2]}.json"
+    env = json.loads(p.read_text())
+    env["shapes"].append(tshape(SQ(60, 60), 3))            # дублікат треку на кадрі 3
+    p.write_text(json.dumps(env))
+    assert sum(1 for s in shapes_of(cfg, FR[2]) if (s.get("flags") or {}).get("track_id") == 3) == 2
+    assert client.delete("/api/tracks/3").get_json()["ok"]
+    assert all(not shapes_of(cfg, s) for s in FR)
