@@ -1150,7 +1150,8 @@ export const polygonsMixin = {
       const strokeW = isSelected ? 2.5 : isHover ? 2 : 1.5;
       poly.setAttribute("style",
         `fill:${_hexToRgba(color, fillAlpha)};stroke:${_hexToRgba(color, strokeAlpha)};` +
-        `stroke-width:calc(${strokeW}px * var(--zinv, 1));vector-effect:non-scaling-stroke;cursor:${pg.tool === null ? "move" : "pointer"};`);
+        // --poly-w — множник товщини (🛒 «Товсті контури», body.polys-thick); --zinv — компенсація зуму
+        `stroke-width:calc(${strokeW}px * var(--poly-w, 1) * var(--zinv, 1));vector-effect:non-scaling-stroke;cursor:${pg.tool === null ? "move" : "pointer"};`);
       poly.setAttribute("class", "polygon-shape");
       poly.dataset.si = String(si);
       layer.appendChild(poly);

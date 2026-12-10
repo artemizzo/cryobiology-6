@@ -973,9 +973,6 @@ body.theme-forest { --bg: #0b130d; --surface: #122016; --surface-2: #182a1d; --b
 body.theme-sunset { --bg: #1a0f12; --surface: #26151b; --surface-2: #311b23; --border: #4d2a35; --accent: #ff9a6b; --accent-strong: #ff6f8e; }
 body.theme-neon   { --bg: #0b0714; --surface: #140d24; --surface-2: #1c1233; --border: #3a2266; --accent: #c86bff; --accent-strong: #ff4fd8; }
 /* контури полігонів */
-body.polys-thick .polygon-shape { stroke-width: calc(3px * var(--zinv, 1)); }
-body.polys-thick .polygon-shape--selected { stroke-width: calc(4px * var(--zinv, 1)); }
-body.polys-glow .polygon-shape { filter: drop-shadow(0 0 calc(3px * var(--zinv, 1)) rgba(120, 200, 255, 0.95)); }
 /* конфеті */
 .confetti { position: fixed; width: 7px; height: 11px; border-radius: 2px; z-index: 9999; pointer-events: none;
   animation: confetti-fly 1s ease-out forwards; }
@@ -1002,3 +999,31 @@ body.polys-glow .polygon-shape { filter: drop-shadow(0 0 calc(3px * var(--zinv, 
   .topbar__progress .progress { display: none; }         /* лишається лише лічильник «N/M» */
   .topbar__title span:not(.logo) { display: none; }
 }
+
+/* ── 🛒 2026-12-11: підпис клавіші на активних кнопках (у темах був темний квадрат) ── */
+.btn--mini-active kbd, .btn--primary kbd, .tab--active kbd {
+  background: rgba(0, 0, 0, 0.22); border-color: rgba(0, 0, 0, 0.3); color: inherit;
+}
+/* Контури: товщина через --poly-w (inline-стиль полігона множить на неї); сяйво — filter */
+body.polys-thick { --poly-w: 2; }
+body.polys-glow .polygon-shape { filter: drop-shadow(0 0 4px rgba(140, 210, 255, 1)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)); }
+/* 🎄 Новорічна гірлянда — над верхньою панеллю програми й шапкою редактора */
+body.deco-garland .topbar, body.deco-garland .cleanup__header { position: relative; }
+body.deco-garland .topbar::before, body.deco-garland .cleanup__header::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; pointer-events: none; z-index: 5;
+  background:
+    radial-gradient(circle at 12px 9px, #ff4d4d 0 3.5px, transparent 4.5px) 0 0 / 96px 14px repeat-x,
+    radial-gradient(circle at 36px 9px, #ffd24a 0 3.5px, transparent 4.5px) 0 0 / 96px 14px repeat-x,
+    radial-gradient(circle at 60px 9px, #4dff88 0 3.5px, transparent 4.5px) 0 0 / 96px 14px repeat-x,
+    radial-gradient(circle at 84px 9px, #4da3ff 0 3.5px, transparent 4.5px) 0 0 / 96px 14px repeat-x,
+    linear-gradient(#2f6b2a, #2f6b2a) 0 4px / 100% 1.5px no-repeat;
+  filter: drop-shadow(0 0 3px rgba(255, 230, 150, 0.8));
+  animation: garland-blink 1.4s steps(2, jump-none) infinite;
+}
+body.deco-garland .cleanup__header { padding-top: 10px; }
+@keyframes garland-blink { 50% { filter: brightness(0.45) hue-rotate(120deg); } }
+/* Курсори (🛒 слот cursor) */
+body.cursor-tree, body.cursor-tree *:not(input):not(textarea):not(select) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext x='2' y='27' font-size='26'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E") 14 2, crosshair !important; }
+body.cursor-flea, body.cursor-flea *:not(input):not(textarea):not(select) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext x='2' y='26' font-size='24'%3E%F0%9F%A6%9F%3C/text%3E%3C/svg%3E") 14 4, crosshair !important; }
+body.cursor-awp, body.cursor-awp *:not(input):not(textarea):not(select) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Ccircle cx='20' cy='20' r='17'/%3E%3Cpath d='M20 1v15M20 24v15M1 20h15M24 20h15'/%3E%3C/g%3E%3Cg fill='none' stroke='white' stroke-width='1.2'%3E%3Ccircle cx='20' cy='20' r='17'/%3E%3Cpath d='M20 1v15M20 24v15M1 20h15M24 20h15'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='1.6' fill='red'/%3E%3C/svg%3E") 20 20, crosshair !important; }
+body.cursor-s1mple, body.cursor-s1mple *:not(input):not(textarea):not(select) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg stroke='black' stroke-width='4'%3E%3Cpath d='M12 3v6M12 15v6M3 12h6M15 12h6'/%3E%3C/g%3E%3Cg stroke='%2300ff4c' stroke-width='2'%3E%3Cpath d='M12 3v6M12 15v6M3 12h6M15 12h6'/%3E%3C/g%3E%3C/svg%3E") 12 12, crosshair !important; }

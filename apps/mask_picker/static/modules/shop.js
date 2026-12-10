@@ -46,9 +46,11 @@ export function startTimeTracking() {
 export function applyEquipped(view) {
   const eq = (view && view.equipped) || {};
   const body = document.body;
-  [...body.classList].filter((c) => c.startsWith("theme-") || c.startsWith("polys-")).forEach((c) => body.classList.remove(c));
+  [...body.classList].filter((c) => /^(theme|polys|deco|cursor)-/.test(c)).forEach((c) => body.classList.remove(c));
   if (eq.theme) body.classList.add(eq.theme.replace("theme_", "theme-"));
   if (eq.polys) body.classList.add(eq.polys.replace("poly_", "polys-"));
+  if (eq.deco) body.classList.add(eq.deco.replace("deco_", "deco-"));          // 🎄 гірлянда
+  if (eq.cursor) body.classList.add(eq.cursor.replace("cursor_", "cursor-"));  // курсори
   const badge = $("#userBadge");
   if (badge) {
     const it = view && eq.badge && view.items.find((i) => i.id === eq.badge);
@@ -73,7 +75,8 @@ function _renderCoins() {
 }
 
 // ── Вікно магазину ──────────────────────────────────────────────────────────
-const SLOT_TITLES = { theme: "Теми", polys: "Контури полігонів", badge: "Значки", fx: "Ефекти", secret: "???" };
+const SLOT_TITLES = { theme: "Теми", polys: "Контури полігонів", deco: "Новий рік", cursor: "Курсори",
+  badge: "Значки", fx: "Ефекти", secret: "???" };
 const fmtTime = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} год ${m} хв` : `${m} хв`; };
 
 // Чит-код: набрати «money» (будь-де, поки відкрите вікно магазину) → +1000 🪙 (для тестування).

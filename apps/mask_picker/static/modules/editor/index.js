@@ -279,6 +279,8 @@ export const editor = {
     pg.draggingVertex = null; pg.draggingGroup = null;
     pg.lasso = null; pg.freehand = null;
     pg.tool = null;   // default: navigate + edit (no tool active on open)
+    // кнопки інструментів — у відповідність (раніше «Draw» лишалась підсвіченою, а малювання вимкнене)
+    this._toolbarPolygons().querySelectorAll("[data-poly-tool]").forEach((b) => b.classList.remove("btn--mini-active"));
     pg.repair = null;
     // Bug E (v1.16.1): Polygons-таб стартує на OVERLAY (було "original").
     // Юзер: хоче overlay постійно, оригінал лише за явним вибором або hold-O.
@@ -534,6 +536,8 @@ export const editor = {
     const s = this.state;
     const tab = s.activeTab;
     const curModel = s.model;
+    // Інструмент (✏️ Draw / 🎯 Pick / ✂ Розрив) лишається увімкненим на новому кадрі (2026-12-11).
+    const keepTool = s.polygons.tool;
     const view = { scale: s.scale, panX: s.panX, panY: s.panY };
     let loaded = appState.idx;     // яке фото зараз ПОВНІСТЮ відкрите
     this._navLoading = null;
@@ -552,6 +556,7 @@ export const editor = {
         }
         this._navLoading = target;
         const ok = await this.open(model, { tab: model || tab !== "cleanup" ? tab : "polygons", view });
+        if (ok && keepTool && this.state.activeTab === "polygons") this._setPolyTool(keepTool);
         this._navLoading = null;
         loaded = ok ? target : null;
         if (!ok && !this.state.open && this._navTarget === target) break;   // помилка завантаження
