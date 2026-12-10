@@ -51,12 +51,15 @@ export function applyEquipped(view) {
   if (eq.polys) body.classList.add(eq.polys.replace("poly_", "polys-"));
   if (eq.deco) body.classList.add(eq.deco.replace("deco_", "deco-"));          // 🎄 гірлянда
   if (eq.cursor) body.classList.add(eq.cursor.replace("cursor_", "cursor-"));  // курсори
-  const badge = $("#userBadge");
-  if (badge) {
-    const it = view && eq.badge && view.items.find((i) => i.id === eq.badge);
-    badge.textContent = it ? it.title.split(" ")[0] : "";
-    badge.title = it ? it.title.replace(/^\S+\s+Значок\s+/, "") : "";
+  // Значок замінює іконку 👤 біля імені (кнопка «Призначити анотатора діапазону фото» лишається).
+  const it = view && eq.badge && view.items.find((i) => i.id === eq.badge);
+  const bu = $("#btnBulkUser");
+  if (bu) {
+    bu.textContent = it ? it.title.split(" ")[0] : "👤";
+    bu.title = (it ? `${it.title.replace(/^\S+\s+/, "")} · ` : "") + "Призначити анотатора діапазону фото";
   }
+  const badge = $("#userBadge");
+  if (badge) badge.textContent = "";
   window.__mpConfetti = eq.fx === "fx_confetti";
 }
 
