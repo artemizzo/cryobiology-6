@@ -32,6 +32,8 @@ $LogDir = Join-Path $Root "_logs"
 $Log = Join-Path $LogDir "launcher.log"
 
 Set-Location $Root
+# Шлях до data\ на цьому ПК — показується у вікні «🗄 Архів» редактора (docker-compose.yml MP_HOST_DATA).
+$env:MP_HOST_DATA = Join-Path $Root "data"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 Set-Content -Path $Log -Encoding UTF8 -Value "==== $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  Mask Picker launcher (Hidden=$Hidden)  root=$Root ===="
 

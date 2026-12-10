@@ -71,11 +71,15 @@ export const keysMixin = {
     if (e.code === "KeyO") {
       if (e.repeat) { e.preventDefault(); return; }
       e.preventDefault();
-      if (this.state.bgPreviewPrev === null) {
-        this.state.bgPreviewPrev = this._currentBgSource();
-        this.setBgSource("original");
-        this._wrap().classList.add("hold-orig");
-      }
+      this._oHeld = true;      // фізично затиснуто — переживає перехід між кадрами (open)
+      this._holdOrigApply();
+      return;
+    }
+    // Tab — сховати / показати нижню панель інструментів (більше місця для фото);
+    // Shift+Tab — наступна вкладка Cleanup → Polygons → Groups (раніше це був просто Tab).
+    if (e.code === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat) this._toggleCompact();
       return;
     }
     if (e.code === "Tab") {
@@ -186,8 +190,9 @@ export const keysMixin = {
     // Day 3c′: S = Seed all (одна модель), Shift+S = Multi-seed (cross-model).
     if (e.code === "KeyS" && !ctrl) {
       e.preventDefault();
-      if (e.shiftKey) openMultiSeedModal();
-      else this._polySeedFromMask();
+      const mt = this._polyMaskTools();          // у ручній розмітці — без масок нема що сідувати
+      if (e.shiftKey) { if (mt.multi) openMultiSeedModal(); }
+      else if (mt.seed) this._polySeedFromMask();
       return;
     }
     // 1-9: перемикання активного класу
@@ -202,6 +207,17 @@ export const keysMixin = {
     }
   },
 
+  // O затиснуто: фон — оригінал, розмітка схована. Викликається на keydown O і після
+  // кожного open() (Q/W / повзунок / перемотка під час O — кадр змінюється, O лишається).
+  _holdOrigApply() {
+    if (!this._oHeld || !this.state.open) return;
+    if (this.state.bgPreviewPrev === null) {
+      this.state.bgPreviewPrev = this._currentBgSource();
+      this.setBgSource("original");
+    }
+    this._wrap().classList.add("hold-orig");
+  },
+
   onKeyUp(e) {
     // Відпустив Q / W — кінець перемотки (відкрити кадр, на якому зупинився).
     if ((e.code === "KeyQ" || e.code === "KeyW") && this._hold && this._hold.code === e.code) {
@@ -214,10 +230,11 @@ export const keysMixin = {
       return;
     }
     if (e.code === "KeyO") {
+      this._oHeld = false;
+      this._wrap().classList.remove("hold-orig");   // завжди: навіть якщо кадр змінився під час O
       if (this.state.bgPreviewPrev !== null) {
         this.setBgSource(this.state.bgPreviewPrev);
         this.state.bgPreviewPrev = null;
-        this._wrap().classList.remove("hold-orig");
       }
       return;
     }

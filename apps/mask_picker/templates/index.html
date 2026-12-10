@@ -28,6 +28,7 @@
       <button id="btnBakeAll" class="btn btn--primary btn--sm" title="Запекти у selected/ усі фото з незапеченими змінами (жовта крапка)">💾 Зберегти все</button>
       <label class="muted bake-scratch" title="Перепекти ВСІ обрані фото з нуля (не лише змінені). Потрібно після зміни класів у labels.json або якщо selected/ зіпсувалось. Повільно."><input type="checkbox" id="bakeFromScratch"> з нуля</label>
       <button id="btnExport" class="btn btn--ghost btn--sm" title="Експорт: вибір фото, фіналізація, розбиття на частини">📤 Експорт</button>
+      <button id="btnArchive" class="btn btn--ghost btn--sm" title="Архів наборів фото: прибрати готовий набір з програми в один ZIP, повернути або видалити">🗄 Архів</button>
     </div>
     <div class="topbar__user">
       <label for="userInput" class="muted">Хто розмічає:</label>
@@ -252,12 +253,13 @@
         <tr><td><kbd>F</kbd> / 🎥 F</td><td>Камера біля краю (як у Dota): курсор до краю вікна — зображення їде туди</td></tr>
         <tr><td>Повзунок у шапці</td><td>Тягни — гортаються кадри серії (з пам'яті, миттєво); відпустив — відкрито цей кадр</td></tr>
         <tr><td><kbd>Alt</kbd>+<kbd>Q</kbd> / <kbd>Alt</kbd>+<kbd>W</kbd></td><td>Попередній / наступний ключовий кадр обраного треку</td></tr>
-        <tr><td><kbd>Tab</kbd></td><td>Наступна вкладка (Cleanup → Polygons → Groups)</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Сховати / показати нижню панель інструментів (фото не зсувається)</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Наступна вкладка (Cleanup → Polygons → Groups)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Скасувати (і операції з треками: розділити / злити / видалити)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Повторити</td></tr>
         <tr><td>Колесо / <kbd>0</kbd></td><td>Наближення / масштаб 100%</td></tr>
         <tr><td><kbd>Space</kbd>+drag, ПКМ / СКМ</td><td>Пересунути зображення</td></tr>
-        <tr><td><kbd>O</kbd> (тримати)</td><td>Оригінал без розмітки</td></tr>
+        <tr><td><kbd>O</kbd> (тримати)</td><td>Оригінал без розмітки (гортати кадри можна, поки тримаєш)</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Зняти виділення / скасувати; якщо нічого — зберегти й закрити</td></tr>
         <tr><td>×</td><td>Зберегти й закрити</td></tr>
       </table>
@@ -314,6 +316,30 @@
         <button id="btnAddLabel" class="btn btn--ghost">+ Додати клас</button>
         <div style="flex:1"></div>
         <button id="btnSaveLabels" class="btn btn--primary">💾 Зберегти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================ MODAL: архів наборів фото (archive.py) ================ -->
+  <div class="modal" id="archiveModal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__content modal__content--archive">
+      <button class="modal__close" data-close>×</button>
+      <h2>🗄 Архів наборів фото</h2>
+      <p class="muted" style="margin:0 0 10px">Готовий набір (серію фото) можна прибрати з програми: він
+        запакується в <b>один ZIP</b> разом з розміткою і зникне зі списку. Повернути — кнопкою ♻.</p>
+      <h3>Набори в роботі</h3>
+      <div id="archiveSets" class="archive__list"></div>
+      <div class="archive__actions">
+        <span id="archiveSelInfo" class="muted"></span>
+        <div style="flex:1"></div>
+        <button id="archiveCreate" class="btn btn--primary" disabled>📦 В архів</button>
+      </div>
+      <h3 style="margin-top:16px">В архіві</h3>
+      <div id="archiveList" class="archive__list"></div>
+      <div class="archive__folder">
+        <span class="muted">Папка на диску:</span> <code id="archiveDir"></code>
+        <button id="archiveOpenDir" class="btn btn--sm btn--ghost" title="Відкрити папку архівів (або скопіювати шлях, щоб вставити в провідник)">📂 Відкрити папку</button>
       </div>
     </div>
   </div>

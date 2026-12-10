@@ -23,6 +23,7 @@ HIDDEN=0
 [ "${1:-}" = "--hidden" ] && HIDDEN=1
 
 cd "$ROOT" || exit 1
+export MP_HOST_DATA="$ROOT/data"   # шлях до data/ — для вікна «🗄 Архів» (docker-compose.yml)
 mkdir -p "$LOG_DIR"
 echo "==== $(date '+%Y-%m-%d %H:%M:%S')  Mask Picker launcher (hidden=$HIDDEN)  root=$ROOT ====" > "$LOG"
 

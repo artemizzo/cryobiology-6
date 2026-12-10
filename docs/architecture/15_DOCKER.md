@@ -136,6 +136,11 @@ ENTRYPOINT `python apps/segmentation/run_segmentation.py`, CMD `--help`.
 - Загальний урок: `requirements.txt` має лише нижні межі → «чисте» встановлення через рік може зламатись.
   Docker-образ зібраний сьогодні — стабільний; перезбірка (`--build` без кешу) тягне нові версії.
 
+### MP_HOST_DATA (2026-12-10)
+Ярлик (`MaskPicker.ps1` / `mask-picker.sh`) ставить `MP_HOST_DATA=<проєкт>/data` перед `compose up`;
+`docker-compose.yml` передає її в контейнер `mask-picker`. Потрібна вікну «🗄 Архів», щоб показати шлях до архівів
+НА ПК користувача (у контейнері дані — `/app/data`). Без неї (ручний `docker compose up`) показується контейнерний шлях.
+
 ## 8. Стан перевірки
 
 | Що | Де | Результат |
@@ -176,3 +181,8 @@ ENTRYPOINT `python apps/segmentation/run_segmentation.py`, CMD `--help`.
   /var/run/docker.sock`, копія репо в його `$HOME`): від root `mkdir data` створює root-папку і тест хибно падає.
 - Ctrl+C у ручному режимі: `timeout -s INT … script` НЕ імітує клавіатуру; писати `\x03` у pty (`pty.fork`).
 
+
+**Без Docker у хмарній сесії (2026-12-10):** якщо Docker-образів нема, а `download.pytorch.org` заблокований — venv з
+`requirements.txt`, `PYTHONPATH=shared/cellsegkit:<папка із заглушкою torch>` (порожній модуль `torch` із
+`cuda.is_available=False`; cellsegkit імпортує torch лише через `__init__`). Так проходять усі pytest і запускається
+`app.py` для Playwright. Заглушку НЕ комітити.

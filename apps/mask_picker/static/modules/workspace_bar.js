@@ -488,6 +488,124 @@ async function _applyImportMerge() {
   }
 }
 
+// ── 🗄 Архів наборів фото (бекенд archive.py / routes/api_archive.py) ──────────────────
+let _archiveSel = new Set();
+const _esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const _mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(n / 1024))} КБ`);
+
+async function _openArchiveModal() {
+  _archiveSel = new Set();
+  $("#archiveModal").classList.add("open");
+  await _renderArchive();
+}
+
+async function _renderArchive() {
+  let info;
+  try { info = await api("/api/archive"); }
+  catch (e) { showToast(`Архів: ${e.message || e}`, "err", 5000); return; }
+  const sets = info.sets || [];
+  $("#archiveSets").innerHTML = sets.length ? sets.map((st) => `
+    <label class="archive__row">
+      <input type="checkbox" data-series="${_esc(st.series)}" ${_archiveSel.has(st.series) ? "checked" : ""} />
+      <span class="grow"><b>${_esc(st.series)}</b> <span class="muted">${_esc(st.first)} … ${_esc(st.last)}</span></span>
+      <span class="muted">${st.count} фото · розмічено ${st.annotated}</span>
+    </label>`).join("") : '<div class="archive__empty muted">Фото в роботі нема.</div>';
+  $("#archiveSets").querySelectorAll("[data-series]").forEach((cb) => {
+    cb.onchange = () => {
+      if (cb.checked) _archiveSel.add(cb.dataset.series); else _archiveSel.delete(cb.dataset.series);
+      _updArchiveSel(sets);
+    };
+  });
+  _updArchiveSel(sets);
+  const arch = info.archives || [];
+  $("#archiveList").innerHTML = arch.length ? arch.map((a) => `
+    <div class="archive__row">
+      <span class="grow" title="${_esc(a.name)}">📦 ${_esc(a.name)}</span>
+      <span class="muted">${a.photos >= 0 ? a.photos + " фото" : "пошкоджений"} · ${_mb(a.size)} · ${_esc(a.created)}</span>
+      <button class="btn btn--sm btn--ghost" data-restore="${_esc(a.name)}" title="Повернути набір у програму (імпорт)">♻</button>
+      <button class="btn btn--sm btn--ghost" data-delete="${_esc(a.name)}" title="Видалити архів назавжди">🗑</button>
+    </div>`).join("") : '<div class="archive__empty muted">Архів порожній.</div>';
+  $("#archiveList").querySelectorAll("[data-restore]").forEach((b) => { b.onclick = () => _restoreArchive(b.dataset.restore); });
+  $("#archiveList").querySelectorAll("[data-delete]").forEach((b) => { b.onclick = () => _deleteArchive(b.dataset.delete); });
+  $("#archiveDir").textContent = info.dir || "";
+  $("#archiveOpenDir").textContent = info.can_open ? "📂 Відкрити папку" : "📋 Скопіювати шлях";
+  $("#archiveOpenDir").onclick = () => _openArchiveDir(info);
+  $("#archiveCreate").onclick = () => _createArchive(sets);
+}
+
+function _updArchiveSel(sets) {
+  const chosen = sets.filter((s) => _archiveSel.has(s.series));
+  const n = chosen.reduce((a, s) => a + s.count, 0);
+  $("#archiveSelInfo").textContent = chosen.length ? `Обрано: ${chosen.length} наб. · ${n} фото` : "Познач набори, які прибрати";
+  $("#archiveCreate").disabled = !chosen.length;
+}
+
+async function _createArchive(sets) {
+  const chosen = sets.filter((s) => _archiveSel.has(s.series));
+  if (!chosen.length) return;
+  const n = chosen.reduce((a, s) => a + s.count, 0);
+  if (!confirm(`Прибрати в архів ${chosen.length} наб. (${n} фото)?\n\nКожен набір запакується в один ZIP разом з ` +
+    `розміткою і зникне зі списку. Повернути — кнопкою ♻ у цьому вікні.`)) return;
+  if (editorRef && editorRef.state.open) await editorRef.close();
+  const btn = $("#archiveCreate");
+  btn.disabled = true;
+  btn.textContent = "Пакую…";
+  try {
+    for (const st of chosen) {
+      const r = await api("/api/archive/create", { method: "POST", body: JSON.stringify({ stems: st.stems, label: st.series }) });
+      if (!r || !r.ok) throw new Error((r && r.error) || "?");
+      showToast(`📦 ${st.series}: ${r.photos} фото → ${r.name} (${_mb(r.size)})`, "ok", 5000);
+    }
+  } catch (e) {
+    showToast(`Архів: ${e.message || e}`, "err", 8000);
+  } finally {
+    btn.textContent = "📦 В архів";
+    _archiveSel = new Set();
+    if (reloadCatalogFn) await reloadCatalogFn(true);
+    if (renderAllFn) renderAllFn();
+    await _renderArchive();
+  }
+}
+
+async function _restoreArchive(name) {
+  try {
+    const r = await api("/api/archive/restore", { method: "POST", body: JSON.stringify({ name }) });
+    if (!r || !r.ok) throw new Error((r && r.error) || "?");
+    $("#archiveModal").classList.remove("open");
+    _openImportMergeModal(r.scan_id, r.sources);   // далі — звичайний імпорт + вікно класів
+  } catch (e) {
+    showToast(`Повернення: ${e.message || e}`, "err", 6000);
+  }
+}
+
+async function _deleteArchive(name) {
+  if (!confirm(`Видалити архів «${name}» НАЗАВЖДИ?\n\nФото й розмітку з нього вже не можна буде повернути.`)) return;
+  try {
+    await api("/api/archive/delete", { method: "POST", body: JSON.stringify({ name }) });
+    showToast(`🗑 ${name} видалено`, "ok", 3000);
+  } catch (e) {
+    showToast(`Видалення: ${e.message || e}`, "err", 6000);
+  }
+  await _renderArchive();
+}
+
+async function _openArchiveDir(info) {
+  if (info.can_open) {
+    try {
+      const r = await api("/api/archive/open-folder", { method: "POST", body: "{}" });
+      if (r && r.opened) return;
+    } catch { /* нижче — шлях */ }
+  }
+  // У Docker відкрити провідник Windows із програми неможливо — копіюємо шлях.
+  const path = info.dir || "";
+  try {
+    await navigator.clipboard.writeText(path);
+    showToast("📋 Шлях скопійовано. Відкрий провідник (Win+E), встав його в адресний рядок угорі (Ctrl+V) → Enter.", "ok", 8000);
+  } catch {
+    window.prompt("Скопіюй шлях (Ctrl+C) і встав в адресний рядок провідника:", path);
+  }
+}
+
 export function bindEvents() {
   const importInput = $("#importFileInput");
   const btnImport   = $("#btnImport");
@@ -570,6 +688,9 @@ export function bindEvents() {
   if (btnBulkUser) btnBulkUser.onclick = _openBulkUserModal;
   const bulkUserApply = $("#bulkUserApply");
   if (bulkUserApply) bulkUserApply.onclick = _applyBulkUser;
+
+  const btnArchive = $("#btnArchive");
+  if (btnArchive) btnArchive.onclick = _openArchiveModal;
 
   // Day 8.5: Export — окреме вікно з вибором фото + опціями finalize/split.
   if (btnExport) btnExport.onclick = _openExportModal;

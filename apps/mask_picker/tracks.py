@@ -499,6 +499,31 @@ def delete_track(cfg: Config, state: StateStore, tid: str) -> dict:
 # Експорт: MOT (одна таблиця на серію)
 # ---------------------------------------------------------------------------
 
+def forget_stems(cfg: Config, stems) -> int:
+    """Фото прибрано з датасету (архів): прибрати їхні ключові кадри; трек без ключових
+    кадрів — видалити. Кадри на диску НЕ перезаписуються (фото вже нема). Повертає к-сть
+    видалених треків."""
+    stems = set(stems or [])
+    if not stems:
+        return 0
+    with _LOCK:
+        data = load_tracks(cfg)
+        changed = False
+        gone = []
+        for tid, tr in list(data["tracks"].items()):
+            kfs = tr.get("keyframes") or {}
+            for s in [s for s in kfs if s in stems]:
+                del kfs[s]
+                changed = True
+            if not kfs:
+                del data["tracks"][tid]
+                gone.append(tid)
+                changed = True
+        if changed and tracks_path(cfg).exists():
+            save_tracks(cfg, data)
+    return len(gone)
+
+
 # ---------------------------------------------------------------------------
 # Таймлайн (як у CVAT): кадри серії + смуги треків
 # ---------------------------------------------------------------------------

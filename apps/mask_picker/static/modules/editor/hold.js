@@ -76,6 +76,10 @@ export const holdMixin = {
   _holdBindBlur() {
     if (this._holdBlurBound) return;
     this._holdBlurBound = true;
-    window.addEventListener("blur", () => this._holdStop(true));
+    window.addEventListener("blur", () => {
+      this._holdStop(true);
+      // вікно втратило фокус із затиснутою O → keyup не прийде; повернути розмітку
+      if (this._oHeld) this.onKeyUp({ code: "KeyO" });
+    });
   },
 };

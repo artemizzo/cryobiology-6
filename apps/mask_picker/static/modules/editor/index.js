@@ -310,6 +310,7 @@ export const editor = {
       if (l) l.replaceChildren();
     }
     { const cm = this._cMarks(); cm.getContext("2d").clearRect(0, 0, cm.width, cm.height); }
+    this._applyCompact(this._compactIsOn());   // Tab: панель інструментів схована — пам'ятається
     this._modal().classList.add("open");
     this._bindEvents();
 
@@ -352,9 +353,11 @@ export const editor = {
 
       this._drawBase();
       this._activateTab(tab);
+      this._polyUpdateButtons();   // інструменти масок — лише коли є маски (manual → сховані)
       this._updateStats();
       this._updateHint();
       this._ghostOnOpen();   // тінь сусідніх фото (async; W/H уже відомі)
+      this._holdOrigApply();  // O ще затиснуто → новий кадр теж без розмітки
       this._timelineOnOpen();   // таймлайн серії (async)
       this._holdBindBlur();
       this._tlApplyPendingSelect();

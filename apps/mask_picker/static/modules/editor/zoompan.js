@@ -194,6 +194,42 @@ export const zoompanMixin = {
     el.style.display = "";
   },
 
+  // ── Tab: сховати нижню панель інструментів ─────────────────────────────────────
+  // Вікно з фото стає вищим, але саме фото НЕ рухається: до і після зміни розміру
+  // перераховуємо scale/pan так, щоб кожен піксель фото лишився на тому самому місці
+  // екрана (фото вписане в wrap як object-fit: contain, SVG — preserveAspectRatio meet).
+  // Звільнене місце знизу можна «зайняти» колесом / Space+тягни / камерою F.
+  _compactIsOn() {
+    try { return localStorage.getItem("mp.editorCompact") === "1"; } catch { return false; }
+  },
+
+  _applyCompact(on) {
+    const content = this._modal().querySelector(".modal__content--cleanup");
+    if (content) content.classList.toggle("editor--compact", !!on);
+  },
+
+  _toggleCompact() {
+    const on = !this._compactIsOn();
+    try { localStorage.setItem("mp.editorCompact", on ? "1" : "0"); } catch { /* приватний режим */ }
+    this._keepImageOnResize(() => this._applyCompact(on));
+  },
+
+  _keepImageOnResize(change) {
+    const s = this.state, wrap = this._wrap();
+    const w0 = wrap.clientWidth, h0 = wrap.clientHeight;
+    change();
+    const w1 = wrap.clientWidth, h1 = wrap.clientHeight;   // читання змушує браузер перерахувати розміри
+    if (!s.W || !s.H || !w0 || !h0 || (w0 === w1 && h0 === h1)) return;
+    const f0 = Math.min(w0 / s.W, h0 / s.H), f1 = Math.min(w1 / s.W, h1 / s.H);
+    const ox0 = (w0 - s.W * f0) / 2, oy0 = (h0 - s.H * f0) / 2;
+    const ox1 = (w1 - s.W * f1) / 2, oy1 = (h1 - s.H * f1) / 2;
+    const sc1 = s.scale * f0 / f1;
+    s.panX = s.panX + s.scale * ox0 - sc1 * ox1;
+    s.panY = s.panY + s.scale * oy0 - sc1 * oy1;
+    s.scale = sc1;
+    this._applyZoomTransform();
+  },
+
   resetZoom() {
     this.state.scale = 1; this.state.panX = 0; this.state.panY = 0;
     this._applyZoomTransform();

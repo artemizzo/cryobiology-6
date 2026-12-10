@@ -15,6 +15,7 @@ from state import Config, StateStore
 from catalog import CatalogService
 
 from . import (
+    api_archive,
     api_catalog,
     api_cleanup,
     api_group_classes,
@@ -41,3 +42,4 @@ def register_all(app: Flask, cfg: Config, state: StateStore,
     app.register_blueprint(api_group_classes.make_blueprint(cfg, state, catalog))
     app.register_blueprint(api_tracks.make_blueprint(cfg, state, catalog))
     app.register_blueprint(api_workspace.make_blueprint(cfg, state, catalog))
+    app.register_blueprint(api_archive.make_blueprint(cfg, state, catalog))

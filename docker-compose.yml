@@ -19,6 +19,10 @@ services:
     # у data/ не належали root. Windows/macOS: 0 (root) — Docker Desktop сам мапить права.
     user: "${MP_UID:-0}:${MP_GID:-0}"
     command: ["--workspace", "/app/data/${DATASET:-vesicles_good}"]
+    environment:
+      # Шлях до ./data на ПК користувача (ставить ярлик) — щоб вікно «🗄 Архів» показувало,
+      # де на диску лежать архіви (з контейнера відкрити папку в провіднику неможливо).
+      MP_HOST_DATA: "${MP_HOST_DATA:-}"
     ports:
       # 127.0.0.1 — редактор доступний лише з цього ПК, не з локальної мережі.
       - "127.0.0.1:5000:5000"

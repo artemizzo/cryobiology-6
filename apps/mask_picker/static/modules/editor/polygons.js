@@ -996,10 +996,25 @@ export const polygonsMixin = {
     };
   },
 
+  // Інструменти, що працюють з масками моделей (рішення мейнтейнера 2026-12-10): у ручній
+  // розмітці (модель «manual») Seed all / Multi-seed / Align сховані — масок нема, а Align
+  // (вирівняти точки в пряму) для контурів клітин не потрібен. Multi-seed лишається, якщо
+  // для фото є маски хоч однієї справжньої моделі.
+  _polyMaskTools() {
+    const isManual = !this.state.model || this.state.model === MANUAL_MODEL;
+    const it = (state.catalog || []).find((x) => x.stem === this.state.stem);
+    const hasMasks = !!(it && (it.available_models || []).some((m) => m !== MANUAL_MODEL));
+    return { seed: !isManual, multi: hasMasks, align: !isManual };
+  },
+
   _polyUpdateButtons() {
     const pg = this.state.polygons;
     $("#polyDeleteShape").disabled = pg.selectedShape < 0 && pg.selectedVertices.size === 0;
     $("#polyAlign").disabled = pg.selectedVertices.size < 3;
+    const mt = this._polyMaskTools();
+    $("#polySeed").style.display = mt.seed ? "" : "none";
+    $("#polyMultiSeed").style.display = mt.multi ? "" : "none";
+    $("#polyAlign").style.display = mt.align ? "" : "none";
     const r = pg.repair;
     const btnDelPiece = $("#polyRepairDelete");
     if (btnDelPiece) btnDelPiece.disabled = !r || r.selPiece < 0 || r.pieces.length <= 1;

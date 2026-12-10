@@ -102,6 +102,19 @@ def assign(cfg: Config, stems: Iterable[str], names: Iterable[str]) -> dict:
     return {"stems": len(stems), "labels": names, "labels_added": added}
 
 
+def remove(cfg: Config, stems: Iterable[str]) -> int:
+    """Прибрати набори фото (архівування набору). Повертає к-сть прибраних."""
+    stems = set(stems or [])
+    with _LOCK:
+        data = load(cfg)
+        gone = [s for s in list(data["stems"]) if s in stems]
+        for s in gone:
+            del data["stems"][s]
+        if gone:
+            _atomic_write_json(path_for(cfg), data)
+    return len(gone)
+
+
 def rename(cfg: Config, renames: dict) -> int:
     """Перейменування класу (Labels-менеджер) — і в наборах. Повертає к-сть змінених фото."""
     if not renames:

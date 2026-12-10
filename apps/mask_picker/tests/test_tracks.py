@@ -195,13 +195,21 @@ def test_tracks_travel_with_export_import_and_pack(ws, tmp_path):
                 "picks": [{"idx": src["idx"], "stems": src["stems"]}]}).get_json()
     assert r["ok"] and r.get("tracks_copied") and "5" in T.load_tracks(cfg2)["tracks"]
     assert track_shape(cfg2, FR[4], 5) is not None
-    # повторний імпорт, коли свої треки вже є й відрізняються → свої лишаються, попередження
+    # повторний імпорт, коли локально трек #5 інший → свій лишається, попередження
+    other = {"label": "vesicle", "series": "seq_1_", "keyframes": {FR[0]: {"points": SQ(50, 50), "outside": False}}}
+    T.save_tracks(cfg2, {"version": 1, "next_id": 9, "tracks": {"5": other}})
+    scan = c2.post("/api/workspace/import-scan", data={"files": (io.BytesIO(data), "e.zip")},
+                   content_type="multipart/form-data").get_json()
+    r = c2.post("/api/workspace/import-apply", json={"scan_id": scan["scan_id"],
+                "picks": [{"idx": scan["sources"][0]["idx"], "stems": [FR[0]]}]}).get_json()
+    assert r.get("tracks_kept_local") and T.load_tracks(cfg2)["tracks"] == {"5": other}
+    # локально треків нема (напр. набір щойно повернули з архіву) → трек з архіву додається
     T.save_tracks(cfg2, {"version": 1, "next_id": 9, "tracks": {}})
     scan = c2.post("/api/workspace/import-scan", data={"files": (io.BytesIO(data), "e.zip")},
                    content_type="multipart/form-data").get_json()
     r = c2.post("/api/workspace/import-apply", json={"scan_id": scan["scan_id"],
                 "picks": [{"idx": scan["sources"][0]["idx"], "stems": [FR[0]]}]}).get_json()
-    assert r.get("tracks_kept_local") and T.load_tracks(cfg2)["tracks"] == {}
+    assert r.get("tracks_copied") and not r.get("tracks_kept_local") and "5" in T.load_tracks(cfg2)["tracks"]
 
     # фінальний датасет: tracks.json + MOT-таблиця серії
     sys.path.insert(0, str(HERE.parent.parent.parent / "tools" / "launchers"))

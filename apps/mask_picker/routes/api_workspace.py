@@ -283,7 +283,31 @@ def _merge_workspace_meta(src_root: Path, cfg: Config) -> dict:
             shutil.copy2(src_tr, dst_tr)
             out["tracks_copied"] = True
         elif dst_tr.read_bytes() != src_tr.read_bytes():
-            out["tracks_kept_local"] = True
+            # Треки з архіву, номерів яких локально нема (напр. повернення набору з
+            # «🗄 Архіву»: при архівуванні його треки прибрано, а next_id номери не
+            # перевикористовує) — додаються. Той самий номер з іншим вмістом — конфлікт:
+            # лишаємо свій і попереджаємо (злиття номерів між датасетами не підтримується).
+            import tracks as T
+            try:
+                src_data = json.loads(src_tr.read_text(encoding="utf-8-sig"))
+                src_tracks = src_data.get("tracks") or {}
+            except Exception:
+                src_data, src_tracks = {}, {}
+            with T._LOCK:
+                local = T.load_tracks(cfg)
+                added = 0
+                for tid, tr in src_tracks.items():
+                    if tid not in local["tracks"]:
+                        local["tracks"][tid] = tr
+                        added += 1
+                    elif local["tracks"][tid] != tr:
+                        out["tracks_kept_local"] = True
+                if added:
+                    local["next_id"] = max(int(local.get("next_id") or 1),
+                                           int(src_data.get("next_id") or 1),
+                                           max(int(t) for t in local["tracks"]) + 1)
+                    T.save_tracks(cfg, local)
+                    out["tracks_copied"] = True
     src_gc = next(src_root.rglob("group_classes.json"), None)
     if (src_gc is not None and cfg.group_classes_file
             and not cfg.group_classes_file.exists()):

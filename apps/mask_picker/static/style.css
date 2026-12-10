@@ -585,6 +585,8 @@ kbd {
 .cleanup__canvas-wrap.hold-orig #polygonShapesLayer,
 .cleanup__canvas-wrap.hold-orig #polygonDraftLayer,
 .cleanup__canvas-wrap.hold-orig #polygonVerticesLayer { display: none !important; }
+/* O під час гортання кадрів (повзунок / затиснуті Q/W): контури кадру теж сховати */
+.cleanup__canvas-wrap.hold-orig #polygonScrubLayer { display: none !important; }
 /* Bug H fix (v1.16.1): hold-O ховає й покраску груп — mask-fill canvas
    + SVG group-overlay layer. Раніше ховались лише cleanup marks + polygon
    шари, а groupsMaskCanvas/groupsOverlayLayer лишались поверх оригіналу. */
@@ -925,4 +927,21 @@ kbd {
 .polygon-scrub {
   fill: var(--c); fill-opacity: 0.22; stroke: var(--c);
   stroke-width: calc(1.5px * var(--zinv, 1)); vector-effect: non-scaling-stroke;
+}
+
+/* Вікно «🗄 Архів» (workspace_bar.js) */
+.modal__content--archive { max-width: 640px; }
+.modal__content--archive h3 { font-size: 14px; margin: 6px 0; }
+.archive__list { border: 1px solid var(--border); border-radius: 6px; max-height: 220px; overflow: auto; }
+.archive__row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.archive__row:last-child { border-bottom: 0; }
+.archive__row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archive__empty { padding: 10px; font-size: 13px; }
+.archive__actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.archive__folder { margin-top: 14px; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.archive__folder code { font-size: 11px; word-break: break-all; }
+
+/* Tab — нижня панель інструментів схована (zoompan._toggleCompact): лишаються шапка і фото */
+.modal__content--cleanup.editor--compact > :not(.cleanup__header):not(.cleanup__canvas-wrap):not(.modal__close) {
+  display: none !important;
 }
