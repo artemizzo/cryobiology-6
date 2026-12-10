@@ -61,13 +61,29 @@ def _user(data: dict, name: str) -> dict:
     u.setdefault("polygons", 0)
     u.setdefault("seconds", 0)
     u.setdefault("spent", 0)
+    u.setdefault("bonus", 0)              # чит-код (cheat) — для тестування магазину
     u.setdefault("owned", [])
     u.setdefault("equipped", {})
     return u
 
 
 def balance(u: dict) -> int:
-    return int(u["polygons"]) + int(u["seconds"]) // 60 - int(u["spent"])
+    return int(u["polygons"]) + int(u["seconds"]) // 60 + int(u.get("bonus", 0)) - int(u["spent"])
+
+
+CHEAT_CODE = "money"     # набрати у відкритому вікні магазину → +1000 🪙 (не документується для команди)
+CHEAT_AMOUNT = 1000
+
+
+def cheat(cfg: Config, name: str, code: str) -> dict:
+    if str(code).strip().lower() != CHEAT_CODE:
+        raise ValueError("невірний код")
+    with _LOCK:
+        data = _load(cfg)
+        u = _user(data, name)
+        u["bonus"] += CHEAT_AMOUNT
+        _atomic_write_json(_path(cfg), data)
+    return view(cfg, name)
 
 
 def view(cfg: Config, name: str) -> dict:

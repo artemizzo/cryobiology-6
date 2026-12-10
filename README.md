@@ -7,7 +7,7 @@
 > *Human-in-the-loop pipeline to turn rough ML cell-segmentation masks into a clean,
 > grouped ground-truth dataset (instance + semantic masks + cell groups).*
 
-**Версія 2.0.0** · Apache-2.0 · pytest **266/266** · Python 3.10+
+**Версія 2.0.0** · Apache-2.0 · pytest **267/267** · Python 3.10+
 
 > 👥 **Встановлення для команди (Windows, без знання програмування):** [`TEAM.md`](TEAM.md)
 

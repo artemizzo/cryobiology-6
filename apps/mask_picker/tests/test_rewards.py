@@ -74,3 +74,12 @@ def test_buy_and_equip(ws):
     assert "theme" not in v["equipped"]
     assert c.post("/api/rewards/equip", json={"slot": "theme", "item": "theme_forest", "user": "A"}).status_code == 400
     assert c.post("/api/rewards/buy", json={"item": "nope", "user": "A"}).status_code == 404
+
+
+def test_cheat_code(ws):
+    c, cfg = ws
+    assert c.post("/api/rewards/cheat", json={"code": "nope", "user": "A"}).status_code == 400
+    v = c.post("/api/rewards/cheat", json={"code": "money", "user": "A"}).get_json()
+    assert v["balance"] == 1000
+    v = c.post("/api/rewards/buy", json={"item": "badge_king", "user": "A"}).get_json()
+    assert v["balance"] == 500 and v["equipped"]["badge"] == "badge_king"

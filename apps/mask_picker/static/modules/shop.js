@@ -76,6 +76,20 @@ function _renderCoins() {
 const SLOT_TITLES = { theme: "Теми", polys: "Контури полігонів", badge: "Значки", fx: "Ефекти", secret: "???" };
 const fmtTime = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} год ${m} хв` : `${m} хв`; };
 
+// Чит-код: набрати «money» (будь-де, поки відкрите вікно магазину) → +1000 🪙 (для тестування).
+let _typed = "";
+document.addEventListener("keydown", async (e) => {
+  if (!document.querySelector("#shopModal.open") || e.key.length !== 1) return;
+  _typed = (_typed + e.key.toLowerCase()).slice(-12);
+  if (!_typed.endsWith("money")) return;
+  _typed = "";
+  try {
+    lastView = await api("/api/rewards/cheat", { method: "POST", body: JSON.stringify({ code: "money", user: userName() }) });
+    applyEquipped(lastView); _renderCoins(); _renderShop();
+    showToast("💰 +1000 🪙", "ok", 2500);
+  } catch { /* старий бекенд */ }
+});
+
 export async function openShop() {
   flushTime();
   $("#shopModal").classList.add("open");

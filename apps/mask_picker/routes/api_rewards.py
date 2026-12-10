@@ -59,6 +59,16 @@ def make_blueprint(cfg: Config, state: StateStore, catalog: CatalogService) -> B
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
 
+    @bp.route("/api/rewards/cheat", methods=["POST"])
+    def api_rewards_cheat():
+        if (r := _ws()):
+            return r
+        body = request.get_json(silent=True) or {}
+        try:
+            return jsonify({"ok": True, **R.cheat(cfg, request_user(body), str(body.get("code") or ""))})
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+
     @bp.route("/api/rewards/equip", methods=["POST"])
     def api_rewards_equip():
         if (r := _ws()):

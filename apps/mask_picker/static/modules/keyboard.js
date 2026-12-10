@@ -24,6 +24,8 @@ export function bindEvents() {
     if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
     // Обов'язкове вікно (data-required, напр. класи після імпорту) — клавіші не діють.
     if (document.querySelector(".modal.open[data-required]")) return;
+    // Відкрите вікно магазину: клавіші головного екрана не діють (там набирають чит-код), крім Esc.
+    if (document.querySelector("#shopModal.open") && e.key !== "Escape") return;
     if (_editorOwnsKeys()) {
       // у мить переходу (open=false) — лише Q/W (перемотка/перехід накопичуються в gotoPhoto)
       if (editorRef.state.open || e.code === "KeyQ" || e.code === "KeyW") editorRef.onKey(e);
