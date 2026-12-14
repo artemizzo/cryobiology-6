@@ -21,6 +21,7 @@ import { state, appLabels, setAppLabels, setStemLabelSets, MANUAL_MODEL } from "
 import { openZoom, quitApp } from "./modules/zoom_modal.js";
 import { openStats } from "./modules/stats.js";
 import { openShop, refreshShop, startTimeTracking } from "./modules/shop.js";
+import { initMoreMenu } from "./modules/more_menu.js";
 import {
   renderAll, reloadCatalog, restoreLastStem,
   selectModel, excludePhoto, skip, unset, hardReset, next, prev, goto,
@@ -108,7 +109,8 @@ function bindEvents() {
   const btnExclude = $("#btnExclude");
   if (btnExclude) btnExclude.onclick = excludePhoto;
   $("#btnStats").onclick = openStats;
-  $("#btnShop").onclick = openShop;
+  $("#btnShop").onclick = openShop;          // пункт меню ⋯ (закриття меню — more_menu.js)
+  initMoreMenu();
   $("#btnHelp").onclick = () => $("#helpModal").classList.add("open");
   const btnQuit = $("#btnQuit");
   if (btnQuit) btnQuit.onclick = quitApp;

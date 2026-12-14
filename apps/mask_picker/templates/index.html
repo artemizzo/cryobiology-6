@@ -36,9 +36,15 @@
       <span id="userBadge" class="user-badge"></span>
       <button id="btnBulkUser" class="btn btn--ghost btn--sm" title="Призначити анотатора діапазону фото">👤</button>
       <button id="btnLabels" class="btn btn--ghost" title="Менеджер класів (лейблів)">🏷 Labels</button>
-      <button id="btnShop" class="btn btn--ghost" title="Магазин: монетки за полігони й час у програмі → теми, контури, значки">🛒</button>
       <button id="btnStats" class="btn btn--ghost" title="Показати статистику">📊</button>
       <button id="btnHelp" class="btn btn--ghost" title="Гарячі клавіші">?</button>
+      <!-- ⋯ Меню «Ще» (more_menu.js): рідковживане; сюди ж додавати нові функції -->
+      <div class="more" id="moreMenu">
+        <button id="btnMore" class="btn btn--ghost" title="Ще" aria-haspopup="menu" aria-expanded="false">⋯</button>
+        <div class="more__menu" id="moreMenuList" role="menu" hidden>
+          <button id="btnShop" class="more__item" role="menuitem" title="Монетки за полігони й час у програмі → теми, контури, значки">🛒 Магазин</button>
+        </div>
+      </div>
       <button id="btnQuit" class="btn btn--ghost btn--quit" title="Закрити Mask Picker (зупинити сервер)">✕</button>
     </div>
   </header>

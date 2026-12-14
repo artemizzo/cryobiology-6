@@ -76,7 +76,7 @@ export async function refreshShop() {
 
 function _renderCoins() {
   const b = $("#btnShop");
-  if (b && lastView) b.textContent = `🛒 ${lastView.balance}🪙`;
+  if (b && lastView) b.textContent = `🛒 Магазин · ${lastView.balance}🪙`;   // пункт меню ⋯
 }
 
 // ── Вікно магазину ──────────────────────────────────────────────────────────
