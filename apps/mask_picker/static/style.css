@@ -480,7 +480,13 @@ kbd {
 
 .cleanup__hint {
   padding: 6px 0 2px; font-size: 12px;
+  /* Завжди рівно 2 рядки (2026-12-20): підказка змінюється з кожним кліком (розрив, малювання…),
+     і коли вона була то 1, то 2 рядки — місце під фото змінювалось і камера «телепортувалась».
+     Довший текст обрізається «…», повний — у підказці при наведенні (title). */
+  box-sizing: border-box; height: 44px; line-height: 18px; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
+.cleanup__hint kbd { line-height: 1; }
 .groups-stale-warn {
   margin: 2px 0 6px; padding: 6px 10px;
   background: rgba(224, 83, 58, 0.16);

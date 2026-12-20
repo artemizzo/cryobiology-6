@@ -175,6 +175,7 @@ export const tabsMixin = {
       hint.innerHTML = warn +
         `🔗 <b>Groups</b>: створи групу (＋ Нова). ${toolHint} ` +
         `Зараз груп: ${n}${g.activeId ? ", активна: " + g.activeId : ""}.`;
+      hint.title = hint.textContent.trim();   // повний текст, якщо обрізано до 2 рядків
       return;
     }
     if (this.state.activeTab === "cleanup") {
@@ -219,6 +220,7 @@ export const tabsMixin = {
           `<kbd>D</kbd> — до draw.`;
       }
     }
+    hint.title = hint.textContent.trim();     // повний текст, якщо обрізано до 2 рядків
   },
 
   _updateStats() {
