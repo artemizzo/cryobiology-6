@@ -17,7 +17,7 @@ Human-in-the-loop розмітка клітин на мікроскопії. П�
 | Docker-образи `mask-picker`, `segmentation`, `bake` | `Dockerfile`, `docker-compose.yml`, `15_DOCKER.md` | Основний спосіб запуску. exe-лаунчер — **НЕ робити** (рішення). |
 | Ярлик «Mask Picker» (Windows / Linux), своя іконка | `create_shortcuts.bat/.sh`, `tools/launchers/docker/*` | Сам стартує Docker, віконце-статус, браузер. При помилці — **консоль із сирим логом** (не кастомне повідомлення). Завжди `compose up -d --build` (інакше після `git pull` лишалась стара версія). |
 | Статика без кешу браузера | `app.py` `SEND_FILE_MAX_AGE_DEFAULT=0` | Після оновлення не треба Ctrl+F5. |
-| Інструкції для команди | `TEAM.md`, `docs/Mask_Picker_Instrukciya.pdf` (джерело `docs/team_guide/guide.html`, `node docs/team_guide/build_pdf.js`) | WSL (`wsl --install`), All-users Docker, віртуалізація в BIOS, червоний `NativeCommandError` у git — нешкідливо. |
+| Інструкції для команди | `TEAM.md`, `docs/Mask_Picker_Instrukciya.pdf` (джерело `docs/team_guide/guide.html`, `node docs/team_guide/build_pdf.js`), `docs/Mask_Picker_Instrukciya.docx` — та сама інструкція офіційним стилем за СТЗВО-ХПІ-3.01:2026 (джерело `docs/team_guide/build_docx.js`) | WSL (`wsl --install`), All-users Docker, віртуалізація в BIOS, червоний `NativeCommandError` у git — нешкідливо. |
 
 ## 2. Головний екран (каталог)
 - Список фото зліва, фільтри (Все / Чекають / Обрано / Пропущ.), картки варіантів (моделі + «✋ Ручна розмітка» + «Оригінал»).

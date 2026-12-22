@@ -6,6 +6,9 @@
 📄 **Детальна покрокова інструкція в PDF (для тих, хто ніколи не ставив Docker / Git):**
 [`docs/Mask_Picker_Instrukciya.pdf`](docs/Mask_Picker_Instrukciya.pdf)
 
+📝 **Коротка офіційна інструкція у Word (оформлена за СТЗВО-ХПІ-3.01:2026):**
+[`docs/Mask_Picker_Instrukciya.docx`](docs/Mask_Picker_Instrukciya.docx)
+
 ## 1. Встановити Docker Desktop
 Docker — це «коробка», в якій працює програма (всередині вже є все потрібне, Python ставити не треба).
 

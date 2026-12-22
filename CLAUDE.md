@@ -63,7 +63,7 @@ docker compose run --rm bake --data-dir data/<ds> --pack             # ZIP → .
 - Автор — попередній розробник (upstream `MykhailoFesenko/cryobiology-mask-picker`, писав разом з Claude).
   Зараз проєкт веде **новий мейнтейнер-початківець** у форку **`artemizzo/cryobiology-6`** (сюди й пушити).
   Пояснювати йому простою мовою, українською, без жаргону; не вважати, що він знає git/Python/Docker.
-- Гілки: працюємо в `main`. `docker-setup`, `launchers`, `manual-mode`, `export-import-fixes`, `lasso-move`, `shape-move`, `export-photos`, `ghost-zoom`, `shortcut-icon`, `pick-ghost`, `tracks`, `photo-nav`, `ux-fixes`, `header-fix`, `nav-speed`, `timeline`, `scrubber`, `hold-keys`, `tools-archive`, `fixes-dec11`, `track-numbers`, `shop`, `topbar-fix`, `shop-cheat`, `shop-xmas`, `shop-polish`, `shop-polish2`, `shop-sound`, `no-headshot`, `more-menu`, `hint-stable` злиті в `main` (видаляти гілки на GitHub
+- Гілки: працюємо в `main`. `docker-setup`, `launchers`, `manual-mode`, `export-import-fixes`, `lasso-move`, `shape-move`, `export-photos`, `ghost-zoom`, `shortcut-icon`, `pick-ghost`, `tracks`, `photo-nav`, `ux-fixes`, `header-fix`, `nav-speed`, `timeline`, `scrubber`, `hold-keys`, `tools-archive`, `fixes-dec11`, `track-numbers`, `shop`, `topbar-fix`, `shop-cheat`, `shop-xmas`, `shop-polish`, `shop-polish2`, `shop-sound`, `no-headshot`, `more-menu`, `hint-stable`, `install-docx` злиті в `main` (видаляти гілки на GitHub
   сесія не може — 403; користувач видаляє сам через сайт).
 - У користувача: Windows 11, Docker Desktop (WSL2) встановлено; проєкт склоновано git-ом у
   `Documents\cryobiology-6` (переведено на `main`); редактор у Docker запускається ✅ (2026-10-30);
@@ -82,7 +82,8 @@ docker compose run --rm bake --data-dir data/<ds> --pack             # ZIP → .
   даних — `README.md` §«Ручна розмітка». Відкриті ідеї: імпорт зовнішніх форматів розмітки (COCO/CVAT),
   native-діалоги вибору папки в Docker (`15`§6), попередження при bake про клас поза labels.json (F-016).
 - **Встановлення в команди (5 студентів, Docker лишається — рішення 2026-11-22):** інструкція `TEAM.md` + PDF
-  `docs/Mask_Picker_Instrukciya.pdf` (джерело `docs/team_guide/guide.html`, `node docs/team_guide/build_pdf.js`).
+  `docs/Mask_Picker_Instrukciya.pdf` (джерело `docs/team_guide/guide.html`, `node docs/team_guide/build_pdf.js`) + офіційна версія за стандартом ХПІ
+  `docs/Mask_Picker_Instrukciya.docx` (джерело `docs/team_guide/build_docx.js`, потрібен `npm i docx`; оновлюй разом з PDF).
   Зустрічались проблеми: per-user Docker без «Virtual Machine Platform» → All-users / `wsl --install`; «WSL not installed» →
   крок 2.0 `wsl --install`; `wsl-bootstrap … /dev/sdd is not usable` (зіпсований data-диск, ймовірно через брак місця
   на C:) → `wsl --shutdown`, `wsl --unregister docker-desktop`, видалити `%LOCALAPPDATA%\Docker\wsl`, ребут — допомогло;
